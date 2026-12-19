@@ -22,10 +22,10 @@ def skirts(index,palette):
         r=.135+.043*swell+f*(.091+index*.014)
         d=.084+.030*swell+f*(.104+index*.019)
         ripple=(sin(folds*a+f*1.4)*.010+sin((folds-5)*a)*.006)*f
-        length=[.353,.266,.386][index]+(.5-.5*cos(a))*[.135,.344,.389][index]
+        length=[.353,.320,.386][index]+(.5-.5*cos(a))*[.135,.300,.389][index]
         edge=.026*sin(3*a+.7)+.012*sin(7*a)+.010*sin(4*a-f*.3)
         if index==1:
-            edge+=.078*sin(a+.28)
+            edge+=.062*sin(a+.28)
         if index==2:
             edge-=.014*cos(6*a)
         return ((r+ripple+outer)*sin(a),1.055-length*f+edge*f*f,
@@ -86,7 +86,8 @@ def skirts(index,palette):
         # Raise and open the front for bent knees. Pull the train out behind the calves.
         fall=max(0,1.034-y)
         front=max(-1,min(1,z/.152))
-        return x*(1+min(fall,.45)*.2), y+fall*.28*max(0,front), z+fall*front*(.53 if z>0 else .32)
+        lift=.34*max(0,front)+.24*max(0,-front)
+        return x*(1+min(fall,.45)*.2), y+fall*lift, z+fall*front*(.51 if z>0 else .28)
     out.shapes['Bend']=bend
     obi(index,palette)
 

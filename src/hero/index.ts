@@ -1,4 +1,4 @@
-import { Group, Mesh, MeshStandardMaterial, Object3D } from 'three';
+import { Group, Mesh, MeshStandardMaterial, Object3D, Quaternion, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 export type Gear = { weapon: number; shield: number; outfit: number };
@@ -14,15 +14,25 @@ export interface Hero {
 const duration = { idle: Infinity, walk: Infinity, attack: 0.40, skill: 0.70, guard: 0.42, hurt: 0.27,
   use: 0.55, victory: 0.78, defeat: 0.75 } satisfies Record<HeroAction, number>;
 const slots = ['weapon', 'shield', 'outfit'] as const;
-const unarmed = { weapon: 0, shield: 0, outfit: 0 };
-let blueprint: Promise<Group> | undefined;
-let users = 0;
+const defaultGear = { weapon: 0, shield: 0, outfit: 0 };
+// Axes in the weapon and shield sockets, matching tools/art/arsenal.py.
+const bladeAxes = [
+  new Vector3(-.53, .68, .49), new Vector3(-.175, .92, .28), new Vector3(-.60, .72, .30),
+].map(axis => axis.normalize());
+const shieldAxis = new Vector3(.55, 0, .835).normalize();
+type Detail = 'portrait' | 'field';
+type Asset = { file: string; users: number; blueprint?: Promise<Group> };
+const assets: Record<Detail, Asset> = {
+  portrait: { file: 'mio.glb', users: 0 },
+  field: { file: 'mio-field.glb', users: 0 },
+};
 
 // The hierarchy is a rigid joint rig, so clones can share every geometry and material.
-export async function createHero(): Promise<Hero> {
-  if (!blueprint) {
-    const url = new URL('./models/heroine/mio.glb', document.baseURI);
-    blueprint = new GLTFLoader().loadAsync(url.href).then(({ scene }) => {
+export async function createHero(detail: Detail = 'portrait'): Promise<Hero> {
+  const asset = assets[detail];
+  if (!asset.blueprint) {
+    const url = new URL('./models/heroine/' + asset.file, document.baseURI);
+    asset.blueprint = new GLTFLoader().loadAsync(url.href).then(({ scene }) => {
       const materials = new Set<MeshStandardMaterial>();
       scene.traverse(node => {
         if (!(node instanceof Mesh)) return;
@@ -42,15 +52,15 @@ export async function createHero(): Promise<Hero> {
       }
       return scene;
     }).catch((error: unknown) => {
-      blueprint = undefined;
+      asset.blueprint = undefined;
       throw error;
     });
   }
-  const original = await blueprint;
+  const original = await asset.blueprint;
   const model = original.clone(true);
   const hero = bindHero(model, () => {
-    if (--users > 0) return;
-    blueprint = undefined;
+    if (--asset.users > 0) return;
+    asset.blueprint = undefined;
     const disposed = new Set<MeshStandardMaterial>();
     original.traverse(node => {
       if (!(node instanceof Mesh)) return;
@@ -63,7 +73,7 @@ export async function createHero(): Promise<Hero> {
       }
     });
   });
-  users++;
+  asset.users++;
   return hero;
 }
 
@@ -89,6 +99,11 @@ export function bindHero(model: Group, release?: () => void): Hero {
     const part = /^(weapon|shield|outfit)_([012])_/.exec(node.name);
     if (part) equipment[part[1] as keyof Gear][Number(part[2])]!.push(node);
   });
+  for (const slot of slots) {
+    equipment[slot].forEach((parts, index) => {
+      if (!parts.length) throw new Error(`Missing Mio equipment: ${slot}_${index}`);
+    });
+  }
   function morph(name: string, amount: number) {
     const channels = poses.get(name);
     if (!channels) return;
@@ -107,7 +122,8 @@ export function bindHero(model: Group, release?: () => void): Hero {
     eye: joint('Eye' + side),
   }));
   const hipOrigin = hip.position.clone();
-  let gear: Gear = { ...unarmed };
+  const aim = new Vector3(), parent = new Quaternion(), goal = new Quaternion();
+  let gear: Gear = { ...defaultGear };
   let action: HeroAction = 'idle', clock = 0, elapsed = 0, disposed = false;
   function equip(next: Gear) {
     for (const id of slots) {
@@ -155,32 +171,50 @@ export function bindHero(model: Group, release?: () => void): Hero {
     morph('Blink', Math.max(blink, defeat, flinch * .7, use * .88));
     morph('Smile', Math.max(use * .4, victory * .76));
     morph('Focus', Math.max(attack, burst, block * .8, flinch, defeat));
+    morph('Bend', Math.max(.41 * Math.abs(stride), .22 * attack, .21 * block, defeat));
     hip.position.copy(hipOrigin);
-    hip.position.y += Math.abs(stride) * 0.028 - attack * 0.05 - block * 0.04 - defeat * 0.42;
-    hip.position.z += attack * 0.075 - flinch * 0.06;
+    hip.position.y += Math.abs(stride) * 0.018 - attack * 0.025 - block * 0.026 - defeat * 0.381;
+    hip.position.z += attack * 0.075 - flinch * 0.06 - defeat * .075;
     hip.rotation.set(-flinch * 0.12, -stride * 0.08, weight * 0.5);
-    core.rotation.set(0.012 * breath + 0.11 * attack - 0.16 * flinch + 0.38 * defeat,
-      0.08 * stride + 0.28 * attack - 0.32 * slash + 0.85 * burst - 0.32 * block, weight);
+    core.rotation.set(0.012 * breath + 0.14 * attack - 0.16 * flinch + 0.38 * defeat,
+      0.08 * stride + 0.22 * attack - 0.24 * slash + 0.58 * burst - 0.36 * block, weight);
     head.rotation.set(-0.026 - breath * 0.014 + 0.1 * use + 0.35 * defeat - 0.09 * victory,
       -core.rotation.y * 0.56 + Math.sin(clock * 0.96) * 0.055, -weight * 1.7 - 0.12 * victory);
-    tie.rotation.set(-0.08 * breath - 0.28 * Math.abs(stride), weight * 2, 0.05 * breath + 0.33 * burst);
+    tie.rotation.set(0.06 * breath + 0.23 * Math.abs(stride) + .22 * attack + .16 * burst,
+      weight * 2 + .091 * stride, 0.05 * breath + 0.18 * burst);
     for (const { sign, arm, elbow, hand, thigh, knee, hair, eye } of sides) {
       const right = sign < 0;
       const armSwing = stride * sign;
-      const strike = gear.weapon === 1 ? 0.84 * attack : 1.23 * attack - 0.54 * slash;
-      arm.rotation.set(0.28 * armSwing - (right ? strike + burst * 1.55 + victory * 0.6 : block * 0.67 + use * 0.47),
-        sign * 0.04, sign * (0.08 + 0.015 * breath + 0.12 * flinch + (right ? 0.25 * attack : 0.26 * burst)));
-      elbow.rotation.set(-0.20 - 0.038 * breath - (right ? 0.14 * attack + 0.5 * victory : 0.32 * block + 0.83 * use),
-        (right ? attack * 0.73 : -block * 0.48), 0);
-      hand.rotation.set(right ? -0.15 * attack + 0.15 * victory : 0.03, 0, right ? 0.25 * slash : 0);
-      thigh.rotation.set(-0.40 * armSwing - 0.17 * attack - 0.96 * defeat, 0, 0);
-      knee.rotation.x = Math.max(0, armSwing) * 0.55 + 0.28 * attack + 1.92 * defeat;
+      const spear = gear.weapon === 1;
+      const strike = spear ? 1.02 * attack : (gear.weapon === 2 ? 1.06 : .94) * attack + .14 * slash;
+      arm.rotation.set(0.28 * armSwing - (right ? strike + burst * 1.42 + victory * 0.54 : block * 0.68 + use * 0.36),
+        sign * 0.04, sign * (0.10 + 0.015 * breath + 0.12 * flinch + (right ? 0.11 * attack + .25 * burst : 0.26 * burst)));
+      elbow.rotation.set(-0.24 - 0.038 * breath - (right ? 0.21 * attack + 0.48 * victory : 0.44 * block + 0.83 * use),
+        right ? attack * 0.34 : -block * 0.36, 0);
+      hand.rotation.set(.12, 0, 0);
+      // Counter-rotate the wrist as the elbow rises. This keeps the edge leading,
+      // the spear point forward and the decorated side of a raised shield outward.
+      const axis = right ? bladeAxes[gear.weapon] : gear.shield >= 0 ? shieldAxis : undefined;
+      const amount = right ? attack + burst + victory : block;
+      if (amount && axis) {
+        if (!right) aim.set(.025, .12, 1);
+        else if (burst) aim.set(.21, .74, .70);
+        else if (victory) aim.set(-.74, .94, .31);
+        else if (spear) aim.set(.14, .04, 1);
+        else aim.set(.21 - .87 * slash, .10 + .45 * slash, .94 - .15 * Math.abs(slash));
+        parent.copy(hip.quaternion).multiply(core.quaternion).multiply(arm.quaternion)
+          .multiply(elbow.quaternion).invert();
+        goal.setFromUnitVectors(axis, aim.normalize()).premultiply(parent);
+        hand.quaternion.slerp(goal, amount * (2 - amount));
+      }
+      thigh.rotation.set(-0.40 * armSwing - .244 * block - 0.24 * attack - 0.96 * defeat, 0, 0);
+      knee.rotation.x = Math.max(0, armSwing) * 0.55 + .48 * attack + .50 * block + 1.92 * defeat;
       hair.rotation.set(Math.sin(clock * 3.5 + sign) * 0.026 + 0.14 * stride - 0.18 * attack, 0,
         sign * (Math.abs(stride) * 0.07 + 0.10 * burst));
       if (!poses.has('Blink')) eye.scale.y = Math.max(0.015, 1 - blink - defeat);
     }
   }
-  equip(unarmed);
+  equip(defaultGear);
   update(0);
   return {
     root, equip, play, update,

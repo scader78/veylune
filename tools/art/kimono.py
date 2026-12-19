@@ -39,7 +39,9 @@ def jacket(index, palette):
             d+=proximity*(v-d+.002)
             z+=proximity*(q-z)
         wave = (.00165*sin(22*a+h*12)+.00065*cos(18*a-h*17))*(1-proximity)
-        return (sin(a)*(w+wave+off),h,z+cos(a)*(d+off+wave))
+        # The jacket tucks inside the sash when the torso twists.
+        cinch = 1-.22*min(1,max(0,(1.192-h)/.051))
+        return (sin(a)*(w+wave+off)*cinch,h,(z+cos(a)*(d+off+wave))*cinch)
     fabric=[]
     for j in range(29):
         row=[]
@@ -96,8 +98,32 @@ def jacket(index, palette):
         orb(out,(-.095,1.402,.113),(.024,.029,.013),gold)
         orb(out,(-.095,1.403,.123),(.013,.020,.009),'1c8e88')
     if index==2:
-        loft(out,[(1.313,.142,.108,0,.016),(1.380,.163,.091),
-                  (1.428,.139,.073),(1.462,.066,.057),(1.499,.057,.054)],ivory,34)
+        # Match the actual sloping neckline. A full solid cylinder would stick
+        # through the back of the white outer coat during the overhead view.
+        collar=[]
+        for j in range(15):
+            row=[]
+            t=j/14
+            for k in range(80):
+                a=(k/40-1)*pi
+                low=top(a)-.011
+                h=low+(1.499-low)*t
+                w,d,z=sample(CHEST,h)
+                border=.004+.003*max(0,(h-1.466)/.033)
+                row.append(out.pt(((w+border)*sin(a),h,z+(d+border)*cos(a)),ivory))
+            collar.append(row)
+        out.rows(collar)
+        # A gilt moon and embroidered rays just below the collar, easy to read from behind.
+        def crest(x,y,d=0):
+            return front(pi-x/.168,1.323+y,.004+d)
+        for i in range(2):
+            r=.046-i*.007
+            tube(out,[crest(r*sin(k*TAU/30),r*cos(k*TAU/30),.001)
+                      for k in range(31)],.0023 if not i else .0011,gold,
+                 axis=Z,segments=4,caps=False)
+        for k in range(4):
+            motif(out,2,crest,.057*sin(k*pi*.5),.057*cos(k*pi*.5),.008,k*pi*.5,gold)
+        motif(out,2,crest,0,0,.032,0,motif_color)
         for h,r,d in [(1.472,.066,.059),(1.493,.061,.056)]:
             ring(out,(0,h,0),r,.0026,gold,n=28,u=X,v=Z,ratio=d/r)
         crescent(out,(0,1.457,.062),.020,gold)
@@ -159,17 +185,17 @@ def sleeve(index,palette,s,name):
     crescent(arm,moon,.021,gold,-.69*s,.39)
     # Lacquered bracers with inlaid thread and a folded border at both ends.
     b=V((s*.307,.940,.061))
-    e=V((s*.266,1.079,.023))
-    pts=[(0,.033),(.10,.035),(.39,.040),(.71,.046),(.94,.051),(1,.050)]
+    e=V((s*.252,1.152,.012))
+    pts=[(0,.033),(.10,.035),(.37,.044),(.65,.049),(.94,.048),(1,.047)]
     tube(elbow,[(*b.lerp(e,f),r) for f,r in pts],None,
          lambda p,a,t:mix(base,glow,.31+.15*cos(8*a)),segments=18)
-    for f,r,h,shade in [(0,.034,.054,gold),(.075,.0356,.09,ivory),(.153,.037,.172,gold),
-                        (.855,.051,.873,ivory),(.902,.052,.99,gold)]:
+    for f,r,h,shade in [(0,.034,.054,gold),(.075,.036,.09,ivory),(.153,.0385,.172,gold),
+                        (.855,.049,.873,ivory),(.902,.050,.99,gold)]:
         tube(elbow,[(*b.lerp(e,f),r),(*b.lerp(e,h),r+.0008)],None,shade,segments=18,caps=False)
     for sign in (-1,1):
-        tube(elbow,[b.lerp(e,.23)+Z*.038,b.lerp(e,.48)+Z*.042+X*(sign*.014),
-                    b.lerp(e,.77)+Z*.048],.0018,gold,segments=4)
-    orb(elbow,b.lerp(e,.49)+Z*.045,(.007,.012,.004),motif_color,8,5)
+        tube(elbow,[b.lerp(e,.23)+Z*.042,b.lerp(e,.48)+Z*.048+X*(sign*.014),
+                    b.lerp(e,.77)+Z*.051],.0018,gold,segments=4)
+    orb(elbow,b.lerp(e,.49)+Z*.049,(.007,.012,.004),motif_color,8,5)
     if index==2:
         # Three overlapping lamellae with folded gilt rims.
         for j in range(3):

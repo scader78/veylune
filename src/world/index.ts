@@ -2,6 +2,7 @@ import * as T from 'three';
 import { createHero } from '../hero/index.ts';
 import type { GameState, GameEvent, Point } from '../game/types.ts';
 import { Actors } from './actors.ts';
+import { Air } from './air.ts';
 import { GRID, Library, v } from './art.ts';
 import { Effects } from './effects.ts';
 import { Terrain, palette } from './terrain.ts';
@@ -17,7 +18,7 @@ export interface World {
 
 /** Render one self-contained board. Game logic advances only when sync is called. */
 export async function createWorld(canvas: HTMLCanvasElement): Promise<World> {
-  const hero = await createHero();
+  const hero = await createHero('field');
   let renderer: T.WebGLRenderer;
   try {
     renderer = new T.WebGLRenderer({ canvas, antialias:true,alpha:false, powerPreference:'high-performance' });
@@ -32,6 +33,7 @@ export async function createWorld(canvas: HTMLCanvasElement): Promise<World> {
   const terrain = new Terrain(lib);
   const actors = new Actors(hero,lib);
   const fx = new Effects(lib);
+  const air = new Air(lib);
   const light = new T.DirectionalLight(0x8ec8ff,3.3);
   const rim = new T.DirectionalLight(0xffcf9d,1.32);
   const fill = new T.HemisphereLight(0x97b6fc,0x5388ad,.95);
@@ -41,9 +43,13 @@ export async function createWorld(canvas: HTMLCanvasElement): Promise<World> {
   const sky = new T.Color(0x071323);
   scene.fog=fog;
   scene.background=sky;
-  scene.add(terrain.root,actors.root,fx.root,light,light.target,rim,rim.target,fill,pool,focus);
+  scene.add(terrain.root,actors.root,fx.root,air.root,light,light.target,rim,rim.target,fill,pool,focus);
   renderer.shadowMap.enabled=true;
   renderer.shadowMap.type=T.PCFShadowMap;
+  // The full shadow pass is expensive, and most scenery never moves. Refresh
+  // it while actors move and once more when they have settled into their pose.
+  renderer.shadowMap.autoUpdate=false;
+  renderer.shadowMap.needsUpdate=true;
   light.castShadow=true;
   light.shadow.mapSize.set(1024,1024);
   Object.assign(light.shadow.camera, { left:-11,right:11,top:10,bottom:-10,near:.1,far:45 });
@@ -55,12 +61,38 @@ export async function createWorld(canvas: HTMLCanvasElement): Promise<World> {
   let state: GameState | undefined;
   let timer=0, disposed=false, impact=0;
   let zoom=1, targetZoom=1, span=11.85, height=0,width=0;
+  let shadowTime=0, shadowUntil=0;
+  let level=0, sluggish=0, stable=0, lastFrame=0;
+  const composition=v(0,0,0), desired=v(0,0,0);
   const ray = new T.Raycaster();
   const floorPlane = new T.Plane(v(0,1,0),0);
   const ndc = new T.Vector2();
   const hit = new T.Vector3();
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
   const mobile=window.matchMedia('(pointer: coarse)');
+
+  function setResolution() {
+    const maxDpr=level===0?(mobile.matches?1.5:1.85):level===1?1.2:1;
+    const maxPixels=[2_560_000,1_160_000,691_200][level];
+    const ratio=Math.min(window.devicePixelRatio||1,maxDpr,Math.sqrt(maxPixels/(width*height)));
+    if(renderer.getPixelRatio()!==ratio) renderer.setPixelRatio(ratio);
+    renderer.setSize(width,height,false);
+  }
+
+  // Use measured frame intervals, not user-agent strings or reported GPU names.
+  // Long pauses (such as a menu or the first shader compile) do not count.
+  function adaptResolution() {
+    const t=performance.now(), gap=t-lastFrame;
+    lastFrame=t;
+    if(gap>650 || gap<6) return;
+    sluggish=gap>55?sluggish+1:Math.max(0,sluggish-2);
+    stable=gap<24?stable+1:Math.max(0,stable-10);
+    if((sluggish>=10 && level<2) || (stable>=240 && level>0)) {
+      level+=sluggish>=10?1:-1;
+      sluggish=stable=0;
+      setResolution();
+    }
+  }
 
   function resize() {
     if(disposed) return;
@@ -69,25 +101,32 @@ export async function createWorld(canvas: HTMLCanvasElement): Promise<World> {
     camera.aspect=width/height;
     span=Math.max(10.9,9.34/camera.aspect);
     camera.updateProjectionMatrix();
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, mobile.matches?1.5:1.85,
-      Math.sqrt(2560000/(width*height))));
-    renderer.setSize(width,height,false);
+    setResolution();
   }
 
   function positionCamera(dt:number) {
     zoom+=(targetZoom-zoom)*(1-Math.exp(-dt*13));
-    const size=span/zoom;
+    // Include the stag's antlers and the heroine in the same frame whenever
+    // possible. Coordinates remain on the same floor plane for touch picking.
+    const instant=reduced.matches || document.documentElement.dataset.motion==='off';
+    composition.lerp(desired,instant?1:1-Math.exp(-dt*11));
+    const fit=Math.max(span,Math.min(span*2,11+Math.abs(composition.z)*1.72),
+      Math.min(span*1.7,(5.2+Math.abs(composition.x)*2)/camera.aspect));
+    const size=fit/zoom;
     const distance=size/(2*Math.tan(T.MathUtils.degToRad(camera.fov*.5)));
     const pitch=T.MathUtils.degToRad(43);
     const p=actors.avatar.position;
     const sway=impact>0 ? Math.sin(impact*173)*impact*.55:0;
-    aim.set(p.x+sway,.79,p.z+size*.039);
+    const clamp=T.MathUtils.clamp;
+    aim.set(
+      p.x+sway+clamp(composition.x*.75,-size*camera.aspect*.18,size*camera.aspect*.18),.79,
+      p.z+size*.039+clamp(composition.z*.78,-size*.204,size*.18));
     camera.position.copy(aim);
     camera.position.y+=Math.sin(pitch)*distance;
     camera.position.z+=Math.cos(pitch)*distance;
     camera.lookAt(aim);
     camera.updateMatrixWorld();
-    fog.near=distance-.82;
+    fog.near=distance-.82+Math.min(3,Math.abs(composition.z)*.65);
     fog.far=distance+Math.max(10.5,size*1.02);
     light.position.set(p.x-8,10,p.z-11);
     light.target.position.copy(p);
@@ -110,9 +149,16 @@ export async function createWorld(canvas: HTMLCanvasElement): Promise<World> {
       fog.color.setHex(theme.mist);
       sky.setHex(theme.mist);
       pool.color.setHex(theme.light);
+      air.setFloor(next.floor,theme.light);
     }
     if(reset||!state||state.player.x!==next.player.x||state.player.y!==next.player.y) terrain.sync(next);
     state=next;
+    const boss=next.enemies.find(e=>e.kind==='boss' && next.map.visible[e.y]?.[e.x]);
+    if(boss) desired.set(boss.x-next.player.x,0,boss.y-next.player.y);
+    else if(next.phase==='playing') desired.set(0,0,0);
+    if(reset) composition.copy(desired);
+    shadowUntil=timer+.8;
+    shadowTime=0;
     actors.sync(next,events,reset);
     fx.sync(next,events);
     if(events.some(e=>e.type==='damage' && (e.actor===0||e.critical)) &&
@@ -125,10 +171,17 @@ export async function createWorld(canvas: HTMLCanvasElement): Promise<World> {
     const dt=Math.min(.15,Math.max(0,seconds));
     timer+=dt;
     impact=Math.max(0,impact-dt);
+    adaptResolution();
     actors.update(dt,timer,camera);
+    air.update(actors.avatar.position,timer,canvas.height,reduced.matches || document.documentElement.dataset.motion==='off');
     terrain.update(timer,actors.avatar.position);
     fx.update(dt);
     positionCamera(dt);
+    if(shadowUntil && (timer>=shadowTime || timer>=shadowUntil)) {
+      renderer.shadowMap.needsUpdate=true;
+      shadowTime=timer+(level===0?.05:level===1?.1:.2);
+      if(timer>=shadowUntil) shadowUntil=0;
+    }
     renderer.render(scene,camera);
   }
 

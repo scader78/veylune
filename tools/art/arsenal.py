@@ -9,12 +9,12 @@ LACQUER = '18162d'
 def weapons(index):
     out = part('HandR', 'weapon_'+str(index),'metal')
     O = V((-.310,.890,.082))
-    d = V([(-.53,.68,.49),(-.32,.93,.14),(-.60,.72,.30)][index]).normalized()
+    d = V([(-.53,.68,.49),(-.175,.92,.28),(-.60,.72,.30)][index]).normalized()
     u = d.cross(Z).normalized()
     v = u.cross(d)
     gem = ['fa3d39','40ffe7','99bfff'][index]
     def h(t, x=0, z=0):
-        return O+d*t+u*x+v*z
+        return O+d*t*(.967 if index==1 else 1)+u*x+v*z
     def handle(a,b,r,c):
         tube(out,[h(a),h(b)],r,c,segments=12,axis=v)
     handle(-.13,.127,.016,LACQUER)
@@ -99,7 +99,15 @@ def shields(index):
     else:
         # Leaf profile and kite profile have different outline topology.
         profile=[(-.230,.0002),(-.158,.095),(-.077,.129),(.063,.156),(.145,.110),(.208,.068),(.293,.0001)] if index==1 else [
-            (-.295,.001),(-.144,.155),(.031,.211),(.223,.183),(.186,.126),(.205,.087),(.284,.0001)]
+            (-.295,.001),(-.144,.155),(.031,.211),(.156,.201),(.185,.131),(.205,.087),(.251,.0001)]
+        def width_at(y):
+            for (a,w),(b,v) in zip(profile,profile[1:]):
+                if y<=b:
+                    return w+(v-w)*(y-a)/(b-a)
+            return .0001
+        def emblem(f,y,d=.003):
+            k=abs(f)
+            return p(width_at(y)*f,y,.065-.039*min(1,k/.82)-.026*max(0,(k-.82)/.18)+d)
         for s in [-1,1]:
             t1=[p(s*r,h,.0) for h,r in profile]
             t2=[p(s*r*.82,h,.026) for h,r in profile]
@@ -109,12 +117,23 @@ def shields(index):
             panel(out,t1,[p(0,h,-.018) for h,r in profile],'285451' if index==1 else '464166')
             tube(out,t1,.010,GOLD,segments=7)
             tube(out,t2,.004,'ae7933',segments=6)
-            for j in range(3):
-                tube(out,[p(0,-.128+.084*j,.066),p(s*.106,-.039+.084*j,.039)],.005,GOLD,segments=6)
+            if index==1:
+                for j in range(3):
+                    tube(out,[emblem(s*.71*k/5,-.128+.084*j+.090*k/5)
+                              for k in range(6)],.005,GOLD,segments=6)
+            else:
+                # The moon shield has seven fluted enamel bands and raised star rivets.
+                for j in range(3):
+                    tube(out,[emblem(s*(.07+k*.073),-.214+.037*j+k*.011)
+                              for k in range(9)],.004,GOLD,segments=5)
+                for j in range(4):
+                    orb(out,emblem(.86*s,-.110+.084*j,.005),(.007,.007,.007),GOLD,8,4)
         tube(out,[p(0,profile[0][0],.065),p(0,profile[-1][0],.065)],.006,GOLD)
         orb(out,p(0,.035,.065),(.042,.071,.021),'1cedd2' if index==1 else '886cf3',10,6,axes=(u,v,w))
         if index==2:
-            ring(out,p(0,.029,.072),.100,.010,GOLD,n=32,u=u,v=v)
+            for r,t,c in [(.101,.009,GOLD),(.083,.003,'8669bb')]:
+                tube(out,[emblem(r*sin(k*TAU/32)/width_at(.029+r*cos(k*TAU/32)),
+                                 .029+r*cos(k*TAU/32),.005) for k in range(33)],t,c,segments=6,axis=w,caps=False)
 
 
 def build():
