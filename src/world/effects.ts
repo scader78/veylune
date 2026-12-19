@@ -5,11 +5,22 @@ import { angle, flat, ground, Library, paint, TAU, v, xyz } from './art.ts';
 
 function warningGlyph() {
   return paint(128,(ctx,n)=>{
-    ctx.fillStyle = '#f0494044';
+    ctx.fillStyle = '#f042365e';
     ctx.fillRect(0,0,n,n);
     ctx.strokeStyle = '#ff7d54';
     ctx.lineWidth = 5;
     ctx.strokeRect(4,4,n-8,n-8);
+    ctx.save();
+    ctx.translate(n/2,n/2);
+    ctx.fillStyle='#ffe6a8';
+    for(let i=0;i<4;i++) {
+      ctx.beginPath();
+      ctx.moveTo(-59,-59); ctx.lineTo(-35,-59); ctx.lineTo(-59,-35);
+      ctx.closePath();
+      ctx.fill();
+      ctx.rotate(Math.PI/2);
+    }
+    ctx.restore();
     ctx.beginPath();
     ctx.moveTo(54,23); ctx.lineTo(74,23); ctx.lineTo(70,79);
     ctx.lineTo(58,79); ctx.closePath();
@@ -17,6 +28,35 @@ function warningGlyph() {
     ctx.fill();
     ctx.beginPath();
     ctx.arc(64,96,8,0,TAU);
+    ctx.fill();
+  });
+}
+
+/** A warning visible even when the floor under the player is occluded. */
+function dangerSign() {
+  return paint(128,(ctx,n)=>{
+    ctx.translate(n/2,n/2);
+    ctx.beginPath();
+    ctx.moveTo(0,-54);
+    ctx.lineTo(52,35);
+    ctx.lineTo(-52,35);
+    ctx.closePath();
+    ctx.lineJoin='round';
+    ctx.strokeStyle='#280a16';
+    ctx.lineWidth=15;
+    ctx.stroke();
+    ctx.strokeStyle='#ffcc7f';
+    ctx.lineWidth=7;
+    ctx.stroke();
+    ctx.fillStyle='#cd3321';
+    ctx.fill();
+    ctx.fillStyle='#fff8dc';
+    ctx.beginPath();
+    ctx.moveTo(-8,-25); ctx.lineTo(8,-25); ctx.lineTo(5,6); ctx.lineTo(-5,6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(0,19,7,0,TAU);
     ctx.fill();
   });
 }
@@ -46,6 +86,7 @@ export class Effects {
   private indicators = new T.Group();
   private trail = new T.Group();
   private warning: T.MeshBasicMaterial;
+  private danger: T.Sprite;
   private cell: T.BufferGeometry;
   private circle: T.BufferGeometry;
   private line: T.BufferGeometry;
@@ -64,6 +105,11 @@ export class Effects {
     this.warning = lib.add(new T.MeshBasicMaterial({
       map:lib.add(warningGlyph()),transparent:true,depthWrite:false,
     }));
+    this.danger=new T.Sprite(lib.add(new T.SpriteMaterial({
+      map:lib.add(dangerSign()), depthTest:false, depthWrite:false, fog:false,
+    })));
+    this.danger.renderOrder=32;
+    this.danger.visible=false;
     this.cell=lib.add(ground(1.83));
     this.circle=lib.add(new T.RingGeometry(.936,1,48).rotateX(-flat));
     this.line=lib.add(new T.BoxGeometry(1,1,1));
@@ -72,7 +118,7 @@ export class Effects {
     this.trailMat=lib.add(new T.MeshBasicMaterial({
       color:teal, transparent:true, depthWrite:false, blending:T.AdditiveBlending,
     }));
-    this.root.add(this.indicators,this.trail);
+    this.root.add(this.indicators,this.trail,this.danger);
   }
 
   private animate(node:T.Object3D, duration:number, delay:number, step:(u:number)=>void, dispose:()=>void) {
@@ -82,7 +128,7 @@ export class Effects {
       end:()=>{node.removeFromParent();dispose();}});
   }
 
-  private label(p:Point, value:string, color:string, height:number, delay:number, strong = false) {
+  private label(p:Point, value:string, color:string, height:number, delay:number, strong = false, offset=0) {
     const key = value+color;
     let glyph = this.letterCache.get(key);
     if(!glyph) {
@@ -97,10 +143,11 @@ export class Effects {
       });
       if (this.letterCache.size < 64) this.letterCache.set(key,this.lib.add(glyph));
     }
-    const material = new T.SpriteMaterial({map:glyph,transparent:true,depthTest:false,depthWrite:false});
+    const material = new T.SpriteMaterial({map:glyph,transparent:true,depthTest:false,depthWrite:false,fog:false});
     const sprite = new T.Sprite(material);
     sprite.renderOrder=40;
     const origin=xyz(p,height);
+    origin.x+=offset;
     this.animate(sprite,.862,delay,u=>{
       sprite.position.copy(origin);
       sprite.position.y += 1-Math.pow((1-u),3);
@@ -138,7 +185,7 @@ export class Effects {
     },()=>{mat.dispose();sparks.dispose();});
   }
 
-  private pulse(p:Point,color:number,delay:number,radius:number,up=false) {
+  private pulse(p:Point,color:number,delay:number,radius:number,up=false,intensity=.86) {
     const material=new T.MeshBasicMaterial({
       color, transparent:true,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide,
     });
@@ -154,8 +201,38 @@ export class Effects {
     halo.position.copy(xyz(p,.8));
     this.animate(halo,.362,delay,u=>{
       halo.scale.setScalar(2.9*radius*(.45+u));
-      glow.opacity=.86*(1-u)**2;
+      glow.opacity=intensity*(1-u)**2;
     },()=>glow.dispose());
+  }
+
+  /** The two strands interlace over the exact ordered footprints that dealt damage. */
+  private thread(path: Point[]) {
+    if (path.length<2) return;
+    for(const side of [-1,1]) {
+      const knots: T.Vector3[]=[];
+      for(let i=1;i<path.length;i++) {
+        const a=xyz(path[i-1]), b=xyz(path[i]);
+        const across=b.clone().sub(a).normalize().cross(v(0,1,0));
+        for(let j=i===1?0:1;j<=8;j++) {
+          const t=j/8;
+          const knot=a.clone().lerp(b,t).addScaledVector(across,side*.43*Math.sin(TAU*t));
+          knot.y=.8+.4*side*Math.cos(TAU*t)+.54*Math.sin(Math.PI*t);
+          knots.push(knot);
+        }
+      }
+      const segments=16*(path.length-1);
+      const geometry=new T.TubeGeometry(new T.CatmullRomCurve3(knots),segments,.041,5);
+      const material=new T.MeshBasicMaterial({
+        color:side<0?honey:teal, transparent:true, depthWrite:false, blending:T.AdditiveBlending,
+      });
+      const mesh=new T.Mesh(geometry,material);
+      this.animate(mesh,.585,0,t=>{
+        const end=Math.min(segments,Math.ceil(t*2.42*segments));
+        const start=Math.floor(Math.max(0,t*2.42-1.42)*segments);
+        geometry.setDrawRange(30*start,30*(end-start));
+        material.opacity=Math.min(1,2.3*(1-t));
+      },()=>{geometry.dispose();material.dispose();});
+    }
   }
 
   private slash(e:GameEvent, color:number, spear=false) {
@@ -188,9 +265,19 @@ export class Effects {
     this.trailMat.color.setHex(charged?honey:teal);
     this.trailMat.opacity=charged?.94:.6;
 
+    this.danger.visible=false;
+    const marked = new Set<number>();
     for(const enemy of state.enemies) {
       if (!state.map.visible[enemy.y][enemy.x]) continue;
       for(const point of enemy.warning) {
+        const cell=point.y*state.map.width+point.x;
+        if(marked.has(cell)) continue;
+        marked.add(cell);
+        if(point.x===p.x && point.y===p.y) {
+          this.danger.visible=true;
+          this.danger.position.copy(xyz(p,2.38));
+          this.danger.position.x+=.69;
+        }
         const icon=new T.Mesh(this.cell,this.warning);
         icon.position.copy(xyz(point,.032));
         this.indicators.add(icon);
@@ -218,19 +305,29 @@ export class Effects {
     for(const e of events) {
       const hero=e.actor===0;
       const d=hero?.152+received*.105:.121;
-      if(e.type==='attack') this.slash(e,hero?tone:red,hero?p.gear.weapon===1:!!e.from && xyz(e).distanceTo(xyz(e.from))>3);
+      if(e.type==='attack') {
+        this.slash(e,hero?tone:red,hero?p.gear.weapon===1:!!e.from && xyz(e).distanceTo(xyz(e.from))>3);
+        // A delayed strike hits the previously marked cells even if Mio escaped.
+        if(!hero && e.path) for(const point of e.path) {
+          this.pulse(point,red,.08,.96,false,.54);
+          this.burst(point,0xff913c,7,.082,.69);
+        }
+      }
       if(e.type==='damage') {
-        this.label(e,''+(e.amount??0),hero?'#ff8577':e.critical?'#ffda75':'#fff9d8',hero?2.12:1.62,d,e.critical);
+        const caption=String(e.amount??0)+(e.critical?'!':'');
+        this.label(e,caption,hero?'#ff8577':e.critical?'#ffda75':'#fff9d8',
+          hero?2.12:1.62,d,e.critical,hero?-.52-(received%2)*.42:0);
         this.burst(e,e.blocked?teal:e.critical?honey:hero?red:tone,e.critical?24:11,d);
         if(e.blocked) this.pulse(e,teal,d,1.3,true);
         if(hero) received++;
       }
       if(e.type==='death') {this.pulse(e,0x90cfff,.2,1.66);this.burst(e,0xb4f3ff,24,.16,1.18);}
-      if(e.type==='heal') {this.label(p,'+'+e.amount,'#83ffd0',2.13,.032);this.pulse(p,0x72fad1,0,1,true);}
+      if(e.type==='heal') {this.label(p,'+'+e.amount,'#83ffd0',2.13,.032,false,.64);this.pulse(p,0x72fad1,0,1,true);}
       if(e.type==='guard') this.pulse(p,0xb2dbfb,0,1);
       if(e.type==='skill') {
+        this.thread(e.path??[]);
         for(const [i,point] of (e.path??[p]).entries()) {
-          this.pulse(point, i%2 ? honey : teal, i*.042,2.15);
+          this.pulse(point, i%2 ? honey : teal, i*.042,1.82,false,.49);
           this.burst(point,honey,12,i*.068);
         }
       }
@@ -245,7 +342,8 @@ export class Effects {
 
   update(dt:number) {
     this.elapsed+=dt;
-    this.warning.opacity=.72+.24*Math.sin(this.elapsed*9.3);
+    this.warning.opacity=.84+.16*Math.sin(this.elapsed*9.3);
+    this.danger.scale.setScalar(.72+.063*Math.sin(this.elapsed*9.3));
     for(let i=this.life.length-1;i>=0;i--) {
       const fx=this.life[i];
       fx.elapsed+=dt;
