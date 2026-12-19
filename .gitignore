@@ -1,0 +1,43 @@
+# Dependencies, generated builds and dev-server state
+node_modules/
+dist/
+.vite/
+.cache/
+.preflight-*/
+coverage/
+test-results/
+playwright-report/
+blob-report/
+*.tsbuildinfo
+*.log
+*.tmp
+
+# Blender, Python and editor files
+*.blend[0-9]*
+*.blend@
+__pycache__/
+*.py[cod]
+.venv/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Local credentials and settings
+.env
+.env.*
+!.env.example
+.npmrc
+.netrc
+_netrc
+*.key
+*.pem
+*.p12
+*.pfx
+*.kdbx
+.auth/
+playwright/.auth/
+storageState.json
+credentials*.json
+secrets*.json
