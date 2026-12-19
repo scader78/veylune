@@ -1,0 +1,75 @@
+#title { background: var(--ink); touch-action: none }
+.key-art,.title-shade,.embers { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none }
+.key-art { object-fit: cover; object-position: 64% 28% }
+.title-shade { background: linear-gradient(90deg,#030b1590, #040f1d3d 34%, transparent 57%),linear-gradient(0deg,#03081291,transparent 12%) }
+.title-stack {
+  position: absolute;
+  left: max(3.8vw, var(--safe-l));
+  width: min(44vw, 89vh, 880px);
+  top: 48%;
+  transform: translateY(-50%);
+  display: grid; justify-items: center;
+  gap: clamp(29px,7.7vh,100px);
+  text-align: center;
+}
+.title-stack h1 { width: 100%; color: var(--gold); filter: drop-shadow(0 3px 15px #030c19aa); animation: crest-in .85s cubic-bezier(.27,.67,.34,1) both }
+.wordmark { width: 100%; overflow: visible }
+.subtitle { margin-top: .5%; display: flex; justify-content: center; align-items: center; gap: 4%; font-size: clamp(18px,min(2.05vw,4vh),42px); font-weight: 600; color: #ffe9be }
+.subtitle span { letter-spacing: .52em; padding-left: .52em; white-space: nowrap }
+.subtitle i { width: 15%; height: 1px; background: linear-gradient(90deg,transparent,var(--gold)); position: relative }
+.subtitle i:last-child { transform: scaleX(-1) }
+.subtitle i::after { content: ''; position: absolute; right: 0; top: -2px; width: 5px; height: 5px; background: var(--gold); transform: rotate(45deg) }
+#title-actions { display: grid; width: min(100%, 42vh, 480px); gap: clamp(5px,1.2vh,20px); justify-items: center; animation: appear .65s ease-out both }
+.choice { width: 100%; position: relative; isolation: isolate; height: clamp(42px,6.45vh,84px); display: grid; place-items: center; font-family: var(--mincho); font-size: clamp(20px,min(1.83vw,3.2vh),36px); font-weight: 600; color: #f2ebdc; letter-spacing: .19em; text-shadow: 0 2px 5px #000, 1px 1px 12px #06111b }
+.choice::before, .choice::after { content: ''; position: absolute; z-index: -1; inset: 0; opacity: 0; transform: scaleX(.73); transition: opacity .17s,transform .25s }
+.choice::before { background: linear-gradient(90deg, transparent, #88684b30 12%, #cf995353 50%, #88684b30 88%,transparent) }
+.choice::after { background: linear-gradient(90deg, transparent, #d7ac6866 15%, #f1d698 50%, #d7ac6866 85%,transparent) top center / 100% 1px no-repeat, linear-gradient(90deg, transparent,#d7ac6866 15%,#f1d698 50%,#d7ac6866 85%, transparent) bottom center / 100% 1px no-repeat }
+.choice-inner { display: flex; align-items: center; justify-content: center; gap: .8em; white-space: nowrap }
+.choice-inner span { padding-left: .19em; min-width: 5.9em }
+.choice svg { width: 2.1em; height: 1.13em; opacity: 0; filter: drop-shadow(0 0 6px #dba44aaa); transition: opacity .2s }
+.choice svg:last-child { transform: scaleX(-1) }
+.chosen { color: #ffe2a5; text-shadow: 0 0 16px #ffb13b66, 0 1px 4px #000 }
+.choice.chosen::before,.choice.chosen::after { opacity: 1; transform: scaleX(1) }
+.choice.chosen svg { opacity: 1 }
+.choice:focus-visible { outline: none }
+.title-tools { position: absolute; top: calc(var(--safe-t) + clamp(14px,3.3vh,44px)); right: calc(var(--safe-r) + 2.4vw); display: flex; gap: 12px; z-index: 2 }
+.title-tools button { background: #061321a6; color: #fff2d9; backdrop-filter: blur(8px) }
+.title-keys, .version { position: absolute; bottom: calc(var(--safe-b) + 2.6vh); font-family: var(--mincho); text-shadow: 0 1px 5px #000; color: #f3e7d1 }
+.title-keys { left: calc(2.4vw + var(--safe-l)); font-size: 13px; display: flex; gap: 18px; align-items: center }
+.title-keys > span { display: flex; align-items: center; gap: 4px }
+.version { right: calc(var(--safe-r) + 2.5vw); font: 14px var(--numeric); letter-spacing: .1em }
+.embers i { position: absolute; width: var(--size); height: var(--size); border-radius: 50%; color: #ffca70; background: currentColor; box-shadow: 0 0 5px currentColor, 0 0 10px currentColor; animation: float-ember 16s linear infinite; opacity: 0 }
+.embers i:nth-child(4n) { color: #90ede8 }
+@keyframes float-ember { 0%,100% { opacity: 0 } 24% { opacity: .85 } 52% { opacity: .28 } 73% { opacity: .74 } 100% { transform: translate(4vw,-25vh) scale(.5) } }
+@keyframes crest-in { from { opacity: .22; transform: translateY(8px) } to { opacity: 1; transform: none } }
+@media (min-aspect-ratio: 21/10) {
+  .key-art { object-fit: contain; object-position: 85% 50%; mask-image: linear-gradient(90deg,transparent 12%,#000 32%,#000 82%,transparent 98%) }
+  .title-stack { left: 8vw }
+}
+@media (max-aspect-ratio: 6/5) {
+  .title-stack { left: 2.8vw; width: 50vw; gap: 5vh; top: 52% }
+  .key-art { object-position: 59% 35% }
+  .title-shade { background: linear-gradient(90deg,#020b16bd, #040e1e80 41%,transparent 69%),linear-gradient(0deg,#03081291,transparent 23%) }
+}
+@media (max-aspect-ratio: 4/5) {
+  .key-art { height: 73%; object-position: 86% 25%; mask-image: linear-gradient(to bottom,#000 63%,transparent 100%) }
+  .title-shade { background: radial-gradient(ellipse at 50% 99%,#19405abf,transparent 55%),linear-gradient(0deg,#040b17 2%,transparent 68%) }
+  .title-stack { inset: auto 0 calc(var(--safe-b) + 6.5vh); transform: none; width: 100%; gap: clamp(15px,3.5vh,34px) }
+  .title-stack h1 { width: min(86vw,50vh); filter: drop-shadow(0 2px 6px #020812) drop-shadow(0 0 20px #020812bd) }
+  .title-tools { right: calc(var(--safe-r) + 16px); top: calc(var(--safe-t) + 16px); gap: 9px }
+  .title-tools button { width: 40px; height: 40px }
+  .subtitle { font-size: clamp(17px,4.5vw,26px) }
+  .choice { height: clamp(42px,6vh,75px); font-size: clamp(18px,2.6vh,30px) }
+  #title-actions { gap: .6vh; width: min(88vw,40vh) }
+  .version { font-size: 11px; bottom: calc(var(--safe-b) + 10px); right: 14px }
+}
+@media (max-height: 575px) and (orientation: landscape) {
+  .title-stack { width: min(47vw,83vh); gap: 4.5vh; left: max(4vw,var(--safe-l)); top: 49% }
+  .choice { height: min(10vh,42px); font-size: clamp(15px,4.65vh,20px) }
+  .title-stack h1 { width: 87% }
+  .subtitle { font-size: 4.2vh }
+  #title-actions { gap: .9vh; width: 100% }
+  .title-tools { right: calc(var(--safe-r) + 14px) }
+  .title-tools button { width: 38px; height: 38px }
+  .title-keys { display: none }
+}
