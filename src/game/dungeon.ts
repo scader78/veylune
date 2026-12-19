@@ -103,7 +103,7 @@ const ENEMY_STATS: Record<EnemyKind, [number, number, number, number]> = {
   wisp: [12, 7, 0, 8],
   crab: [18, 9, 3, 11],
   fox: [15, 8, 1, 9],
-  boss: [142, 20, 5, 50],
+  boss: [168, 21, 5, 50],
 };
 
 function spawn(level: Layout, kind: EnemyKind, cell: Point): void {

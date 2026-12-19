@@ -41,7 +41,7 @@ test('free actions and invalid input do not advance time, roll the RNG or let an
   const copy = structuredClone(s);
   for (const action of [
     move(0, 0), move(2, 0), move(0.5, 1), move(-1, NaN), move(-2, Infinity),
-    { type: 'stairs' }, { type: 'nope' }, skill, attack, use('potion'), use('invalid'),
+    null, undefined, { type: 'stairs' }, { type: 'nope' }, skill, attack, use('potion'), use('invalid'),
     equip('weapon', 1), equip('outfit', 0), equip('shield', -2), equip('weapon', 0.5), equip('invalid', 2),
   ]) denied(s, action);
   const face = step(s, { type: 'face', dx: -1, dy: 1 });
@@ -93,6 +93,19 @@ test('a wall blocks movement, diagonal attacks and movement around closed corner
   const out = step(s, wait);
   assert.equal(out.state.player.hp, p.hp);
   assert.equal(out.state.turn, 1);
+});
+
+test('duplicate treasure turns into one potion without duplicating or changing the equipped item', () => {
+  const s = sandbox(), p = s.player;
+  s.loot.push({ kind: 'gear', slot: 'weapon', index: 1, x: p.x + 1, y: p.y, id: s.nextId++ });
+  const out = step(s, east);
+  assert.equal(out.state.player.items.potion, p.items.potion + 1);
+  assert.deepEqual(out.state.player.owned, p.owned);
+  assert.deepEqual(out.state.player.gear, p.gear);
+  assert.equal(out.state.loot.length, 0);
+  const again = step(step(out.state, west).state, east);
+  assert.equal(again.state.player.items.potion, p.items.potion + 1);
+  assert.equal(effects(again, 'pickup').length, 0);
 });
 
 test('target selection follows facing among equally close enemies, while a bump selects a specific enemy', () => {
@@ -282,11 +295,13 @@ test('telegraphed attack resolves next turn, can be dodged or cancelled, and can
   assert.equal(first.state.player.hp, s.player.hp);
   const dodge = step(first.state, west);
   assert.equal(dodge.state.player.hp, s.player.hp);
+  assert.equal(dodge.state.player.charge, s.player.charge + 2);
   assert.deepEqual(dodge.state.enemies[0].warning, []);
   const hit = step(first.state, wait);
   assert.ok(hit.state.player.hp < s.player.hp);
   const cancel = step(first.state, use('seal'));
   assert.equal(cancel.state.player.hp, s.player.hp);
+  assert.equal(cancel.state.player.charge, s.player.charge);
   assert.equal(cancel.state.enemies[0].warning.length, 0);
   const crab = sandbox();
   spawn(crab, 1, 0, { kind: 'crab', hp: 1 });
@@ -295,6 +310,53 @@ test('telegraphed attack resolves next turn, can be dodged or cancelled, and can
   const killed = step(wave.state, attack);
   assert.equal(killed.state.player.hp, crab.player.hp);
   assert.equal(killed.state.enemies.length, 0);
+});
+
+test('a clean dodge grants just one extra charge, even when several attacks resolve at once', () => {
+  const s = sandbox();
+  const p = s.player;
+  spawn(s, 3, 0, { kind: 'wisp', warning: [position(p)] });
+  const second = spawn(s, 2, 1, { kind: 'wisp', warning: [position(p)] });
+  const both = step(s, west);
+  assert.equal(both.state.player.charge, p.charge + 2);
+  assert.equal(both.state.player.hp, p.hp);
+  second.warning = [{ x: p.x - 1, y: p.y }];
+  const risky = step(s, west);
+  assert.equal(risky.state.player.charge, p.charge + 1);
+  assert.ok(risky.state.player.hp < p.hp);
+  p.charge = MAX_CHARGE - 1;
+  assert.equal(step(s, east).state.player.charge, MAX_CHARGE);
+});
+
+test('the boss expands its cross, strikes harder and shortens cooldown at half health', () => {
+  const s = sandbox(), room = generateFloor(s.seed, 5);
+  Object.assign(s, { ...room, floor: 5, player: { ...s.player, x: 8, y: 7 }, loot: [] });
+  updateVision(s);
+  const boss = s.enemies[0];
+  const warn = step(s, wait).state;
+  assert.equal(warn.enemies[0].warning.length, 5);
+  assert.deepEqual(loadGame(saveGame(warn)), warn);
+  const hit = step(warn, use('dew')).state;
+  assert.equal(hit.enemies[0].cooldown, 3);
+  assert.ok(s.player.hp - hit.player.hp >= 27);
+  boss.hp = boss.maxHp / 2;
+  const enraged = step(s, wait).state;
+  assert.equal(enraged.enemies[0].warning.length, 9);
+  assert.deepEqual(loadGame(saveGame(enraged)), enraged);
+  const punished = step(enraged, use('dew')).state;
+  assert.equal(punished.enemies[0].cooldown, 2);
+  assert.equal(punished.player.hp, hit.player.hp - 3);
+  const dodge = step(enraged, move(1, 1));
+  assert.equal(dodge.state.player.hp, s.player.hp);
+  assert.equal(dodge.state.player.charge, s.player.charge + 2);
+  const blocked = step(enraged, wait).state;
+  assert.equal(s.player.hp - blocked.player.hp, Math.ceil((s.player.hp - punished.player.hp) / 2));
+  s.player.y = 5;
+  boss.hp++;
+  const melee = step(s, attack).state;
+  assert.ok(melee.log.some(line => line.includes('角が燃え')));
+  assert.equal(melee.enemies[0].warning.length, 8);
+  assert.equal(melee.player.hp, s.player.hp);
 });
 
 test('stairs spend one turn, preserve gear, restore HP and replace the floor without an immediate enemy turn', () => {

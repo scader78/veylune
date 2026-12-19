@@ -17,7 +17,7 @@ export function newGame(seed = Math.floor(Math.random() * 4294967296)): GameStat
   };
   const state: GameState = {
     version: 1, seed, rng: seed, floor: 1, turn: 0, kills: 0, phase: 'playing',
-    ...floor, player, log: ['水鏡の奥へ。最深部で月の欠片を取り戻そう。', '足元の隣に装備がある。歩いて拾おう。'],
+    ...floor, player, log: ['水鏡の奥へ。最深部で月の欠片を取り戻そう。', '隣の宝箱まで歩いて、装備を手に入れよう。'],
   };
   updateVision(state);
   return state;
@@ -60,6 +60,7 @@ function useItem(turn: Turn, item: Item): string | undefined {
     const restored = heal(turn, Math.ceil(p.maxHp / 2));
     note(state, ITEMS.potion.name + 'でHPを' + restored + '回復した。');
   } else if (item === 'dew') {
+    note(state, '星の露を飲んだ。');
     charge(state, MAX_CHARGE);
   } else {
     for (const e of targets) stun(turn, e, 2);
@@ -90,6 +91,7 @@ function descend(turn: Turn): void {
 export function step(previous: GameState, action: Action): StepResult {
   const reject = (reason: string): StepResult => ({ state: previous, events: [], spent: false, reason });
   if (previous.phase !== 'playing') return reject('冒険は終了した。');
+  if (!action || typeof action !== 'object') return reject('その行動は選べない。');
   const state = structuredClone(previous);
   const turn: Turn = { state, events: [] };
   const { events } = turn;
@@ -113,7 +115,11 @@ export function step(previous: GameState, action: Action): StepResult {
         if (p.trail.length > TRAIL_LENGTH) p.trail.shift();
         events.push({ type: 'move', actor: 0, ...dest, from });
         Object.assign(p, dest);
-        charge(state, 1);
+        // A single bonus per step, even when several warnings overlap.
+        const threatened = (q: typeof from) => state.enemies.some(e => e.warning.some(cell => same(cell, q)));
+        const escaped = threatened(from) && !threatened(dest);
+        if (escaped && p.charge < MAX_CHARGE - 1) note(state, '予兆を抜けた。月の力がさらに1つ満ちる。');
+        charge(state, escaped ? 2 : 1);
         collect(turn);
         if (same(p, map.stairs) && state.floor < LAST_FLOOR) note(state, '階段を見つけた。ここから下へ進める。');
       }

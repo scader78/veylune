@@ -1,4 +1,4 @@
-import { canStep, distance, floorAt, updateVision } from './board.ts';
+import { canSee, canStep, distance, floorAt, updateVision } from './board.ts';
 import { CONSUMABLES, ENEMIES, LAST_FLOOR, LOG_LIMIT, MAX_CHARGE, SLOTS, TRAIL_LENGTH, maxHealth, xpThreshold } from './data.ts';
 import { generateFloor } from './dungeon.ts';
 import type { GameState, Point } from './types.ts';
@@ -48,12 +48,12 @@ function valid(state: GameState): boolean {
   const key = (q: Point) => q.y * map.width + q.x;
   if (!unique([p, ...enemies].map(key)) || !unique([p, ...loot].map(key))) return false;
   for (const e of enemies) {
-    if (!onFloor(e) || !Object.hasOwn(ENEMIES, e.kind) || !facing(e.facing) ||
+    if (!onFloor(e) || typeof e.kind !== 'string' || !Object.hasOwn(ENEMIES, e.kind) || !facing(e.facing) ||
       !integer(e.maxHp, 1, 1000) || !integer(e.hp, 1, e.maxHp) || !integer(e.attack, 1, 100) ||
       !integer(e.defense, 0, 100) || !integer(e.xp, 0, 100) || !integer(e.cooldown, 0, 10) ||
       !integer(e.stunned, 0, 10) || !integer(e.alert, 0, 10) || (e.target !== null && !onFloor(e.target)) ||
-      !Array.isArray(e.warning) || e.warning.length > 16 ||
-      !e.warning.every(cell => onFloor(cell) && distance(e, cell) <= 7)) return false;
+      !Array.isArray(e.warning) || e.warning.length > 9 || !unique(e.warning.map(key)) ||
+      !e.warning.every(cell => onFloor(cell) && distance(e, cell) <= 7 && canSee(map, e, cell))) return false;
   }
   const bosses = enemies.filter(e => e.kind === 'boss').length;
   if (bosses !== (floor === LAST_FLOOR && phase !== 'won' ? 1 : 0) ||

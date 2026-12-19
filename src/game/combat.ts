@@ -59,6 +59,9 @@ function hurtEnemy(turn: Turn, enemy: Enemy, amount: number, critical = false): 
   enemy.hp -= damage;
   events.push({ type: 'damage', actor: enemy.id, amount: damage, critical, ...at(enemy) });
   note(state, (critical ? '会心！ ' : '') + ENEMIES[enemy.kind].name + 'に' + damage + 'ダメージ。');
+  if (enemy.kind === 'boss' && enemy.hp > 0 && enemy.hp <= enemy.maxHp / 2 && enemy.hp + damage > enemy.maxHp / 2) {
+    note(state, '月蝕の主の角が燃え、十字の予兆が広がる。');
+  }
   if (!enemy.hp) reward(turn, enemy);
 }
 
@@ -73,7 +76,8 @@ export function hitPlayer(turn: Turn, enemy: Enemy, guarding: boolean, special =
   const p = state.player;
   const name = ENEMIES[enemy.kind].name;
   const enraged = enemy.kind === 'boss' && enemy.hp <= enemy.maxHp / 2;
-  const power = enemy.attack + (enraged ? 3 : 0) + (special ? 4 : 0) + roll(state, 3) - 1;
+  const bonus = enemy.kind === 'boss' ? 11 : state.floor >= 3 ? 7 : 4;
+  const power = enemy.attack + (enraged ? 3 : 0) + (special ? bonus : 0) + roll(state, 3) - 1;
   let damage = Math.max(1, power - stats(p).defense);
   if (guarding) damage = Math.ceil(damage / 2);
   if (special && p.gear.shield === 2) damage = Math.ceil(damage / 2);
