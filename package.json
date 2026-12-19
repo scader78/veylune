@@ -13,7 +13,12 @@
     "typecheck": "tsc --noEmit",
     "build": "npm run typecheck && vite build --logLevel warn",
     "preview": "vite preview --host 127.0.0.1",
-    "test": "node --test tests/*.test.mjs"
+    "test": "node --test tests/*.test.mjs",
+    "offline": "npm run typecheck && node tools/offline.mjs",
+    "test:browser": "node tools/browser-test.mjs",
+    "test:matrix": "node tools/browser-test.mjs --matrix",
+    "test:offline": "node tools/browser-test.mjs --offline",
+    "test:playthrough": "node --test tools/playthrough.mjs"
   },
   "dependencies": {
     "@fontsource/shippori-mincho": "5.3.1",

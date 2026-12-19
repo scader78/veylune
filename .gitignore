@@ -1,6 +1,8 @@
 # Dependencies, generated builds and dev-server state
 node_modules/
 dist/
+/VEYLUNE.html
+/VEYLUNE.zip
 .vite/
 .cache/
 .preflight-*/

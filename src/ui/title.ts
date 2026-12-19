@@ -1,4 +1,5 @@
 import { iconButton, keycap } from './icons.ts'
+import { assetURL } from '../resources.ts'
 
 /** A custom vector wordmark. Letterforms, eclipse and glints scale together. */
 function wordmark() {
@@ -58,8 +59,13 @@ const pointer = `<svg viewBox="0 0 60 32" fill="none" stroke="currentColor" aria
 </svg>`
 
 export function titleMarkup() {
+  const cover=assetURL('images/veylune.png').href
+  if(cover.startsWith('blob:')) {
+    document.documentElement.style.setProperty('--cover',`url("${cover}")`)
+    document.documentElement.style.setProperty('--shrine',`url("${assetURL('images/shrine.png').href}")`)
+  }
   return `<section id="title" class="screen">
-    <img class="key-art" src="./images/veylune.png" fetchpriority="high" alt="" draggable="false">
+    <img class="key-art" src="${cover}" fetchpriority="high" alt="" draggable="false">
     <div class="title-shade"></div><div class="embers" aria-hidden="true">${embers()}</div>
     <div class="title-tools">
       ${iconButton('sound','sound','消音','M')}

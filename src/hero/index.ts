@@ -1,5 +1,6 @@
 import { Group, Mesh, MeshStandardMaterial, Object3D, Quaternion, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { assetURL } from '../resources.ts';
 
 export type Gear = { weapon: number; shield: number; outfit: number };
 export type HeroAction = 'idle' | 'walk' | 'attack' | 'skill' | 'guard' | 'hurt' | 'use' | 'victory' | 'defeat';
@@ -31,7 +32,7 @@ const assets: Record<Detail, Asset> = {
 export async function createHero(detail: Detail = 'portrait'): Promise<Hero> {
   const asset = assets[detail];
   if (!asset.blueprint) {
-    const url = new URL('./models/heroine/' + asset.file, document.baseURI);
+    const url = assetURL('models/heroine/' + asset.file);
     asset.blueprint = new GLTFLoader().loadAsync(url.href).then(({ scene }) => {
       const materials = new Set<MeshStandardMaterial>();
       scene.traverse(node => {
