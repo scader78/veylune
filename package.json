@@ -1,0 +1,35 @@
+{
+  "name": "veylune",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "npm@12.2.0",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "preflight": "node --test tools/preflight.test.mjs",
+    "dev": "vite --host 127.0.0.1",
+    "typecheck": "tsc --noEmit",
+    "build": "npm run typecheck && vite build --logLevel warn",
+    "preview": "vite preview --host 127.0.0.1",
+    "test": "node --test tests/*.test.mjs",
+    "offline": "npm run typecheck && node tools/offline.mjs",
+    "test:browser": "node tools/browser-test.mjs",
+    "test:matrix": "node tools/browser-test.mjs --matrix",
+    "test:offline": "node tools/browser-test.mjs --offline",
+    "test:recovery": "node --test tools/recovery-test.mjs",
+    "test:world": "node tools/world/survey.mjs",
+    "test:playthrough": "node --test tools/playthrough.mjs"
+  },
+  "dependencies": {
+    "@fontsource/shippori-mincho": "5.3.1",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.187.0",
+    "playwright": "1.65.0",
+    "typescript": "7.1.2",
+    "vite": "8.4.4"
+  }
+}

@@ -1,0 +1,181 @@
+#wardrobe {
+  --header: clamp(56px,8dvh,80px);
+  --margin: max(4vw,var(--safe-r));
+  --sheet: clamp(420px,40vw,660px);
+  display: grid;
+  grid-template-rows: calc(var(--safe-t) + var(--header)) minmax(0,1fr);
+  grid-template-columns: 1fr var(--sheet);
+  background: #071827; isolation: isolate;
+  padding: 0 var(--margin) var(--safe-b) var(--safe-l);
+}
+.studio-back {
+  position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(90deg,#03112244,transparent 25%,#07132055 50%,#051221f7 78%),
+    linear-gradient(#020d1db3,transparent 30%,transparent 65%,#030b1bcb),
+    url('/images/shrine.png') calc((100vw - var(--margin) - var(--sheet))/2 - 106.6dvh) 0 / auto 120dvh no-repeat;
+}
+.studio-back::after {
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 28% 42%,transparent 12%,#07102140 48%,#0310228f);
+}
+.ward-head { grid-column: span 2; display: flex; justify-content: space-between; align-items: center; padding: var(--safe-t) 0 0 4vw }
+.ward-head h2 { display: flex; align-items: center; gap: .65em; color: var(--bright); font: 600 clamp(22px,2.1vw,35px) var(--mincho); letter-spacing: .16em; text-shadow: 1px 3px 9px #000 }
+.ward-head h2::before { content: ''; width: .5em; height: .5em; border: 1px solid var(--gold); box-shadow: 0 0 0 3px #d9bd7f28,inset 0 0 0 3px #142331; background: var(--bright); transform: rotate(45deg) }
+.dismiss { color: var(--ivory); display: flex; align-items: center; gap: .6em; min-height: 44px; font-size: 15px }
+.dismiss .ico { color: var(--gold) }
+.dismiss:hover { color: var(--gold) }
+.studio { position: relative; min-width: 0; min-height: 0; --tools: clamp(64px,9dvh,96px) }
+#model { position: absolute; inset: 0; width: 100%; height: calc(100% - var(--tools)); cursor: grab }
+#model:active { cursor: grabbing }
+.ground { position: absolute; bottom: calc(var(--tools) + 5%); width: min(46%,34dvh); height: 5%; left: 50%; transform: translateX(-50%); background: radial-gradient(ellipse,#030814b3,transparent 70%); transition: opacity .2s }
+.portrait-mode .ground { opacity: 0 }
+.portrait-mode #model { mask-image: linear-gradient(to bottom,#000 86%,transparent 100%) }
+.studio-tools { position: absolute; bottom: calc(var(--tools) - 44px); left: 50%; transform: translateX(-50%); display: flex; width: max-content; justify-content: center; gap: 12px }
+.studio-tools button:not(.icon-btn) { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: .5em; padding: 0 17px; font-size: 15px; color: var(--ivory); background: #071728de; border: 1px solid #e4be7e80; border-radius: 2px }
+.studio-tools .ico { color: var(--gold) }
+.studio-tools button:hover { background: #1d3a4e; border-color: var(--gold) }
+.drag-hint { display: flex; gap: .55em; align-items: center; justify-content: center; color: #e0ebf3; text-shadow: 0 1px 6px #000; font-size: 12px; position: absolute; bottom: calc((var(--tools) - 63px) / 2); width: 100%; pointer-events: none; letter-spacing: .12em }
+.ward-sheet {
+  display: flex; flex-direction: column; gap: clamp(11px,2dvh,23px); align-self: center;
+  position: relative; max-height: 100%; min-height: 0; overflow-y: auto;
+  padding: 2dvh 6px 4dvh; scrollbar-width: thin; scrollbar-color: #ac9768 transparent;
+}
+.ward-sheet > * { flex-shrink: 0 }
+.ward-id { display: flex; align-items: baseline; gap: 1em; flex-wrap: wrap }
+.ward-id h3 { letter-spacing: .17em; font-size: clamp(29px,3.1vw,48px); line-height: 1.4 }
+.ward-id span { font: 600 15px var(--mincho); color: var(--gold); letter-spacing: .06em }
+.bio,.piece-desc p { color: #d0dce2; line-height: 1.8; font-size: clamp(14px,1vw,16px) }
+.ward-stats { display: grid; grid-template-columns: repeat(4,1fr); padding: 12px 0; border-block: 1px solid var(--line); background: linear-gradient(90deg,transparent,#3e627b24,transparent) }
+.ward-stats div { display: flex; align-items: baseline; justify-content: center; gap: .32em; position: relative; flex-wrap: wrap; font-size: 14px }
+.ward-stats div + div { border-left: 1px solid var(--line) }
+.ward-stats span { display: flex; align-items: center; justify-content: center; gap: .45em; color: var(--gold); flex-basis: 100%; font-size: 13px }
+.ward-stats strong { font: 25px var(--numeric); font-variant-numeric: tabular-nums }
+.ward-stats small { font-size: 13px }
+.slot-tabs { display: grid; grid-template-columns: repeat(3,1fr); border-bottom: 1px solid var(--line) }
+.slot-tabs button { padding: .7em .25em; display: grid; gap: .4em; color: var(--sub); border-bottom: 2px solid transparent }
+.slot-tabs span { display: flex; justify-content: center; gap: .5em; align-items: center; font: 600 17px var(--mincho); letter-spacing: .1em }
+.slot-tabs b { font-weight: 500; font-size: 13px }
+.slot-tabs [aria-pressed=true] { color: var(--bright); border-color: var(--gold); background: linear-gradient(transparent,#c6a46324) }
+.slot-tabs button:hover,.piece:hover:not(:disabled) { color: var(--bright); background-color: #efc48f11 }
+.pieces { display: grid; gap: 6px }
+.piece { display: flex; align-items: center; gap: .9em; text-align: left; min-height: clamp(42px,5.7dvh,58px); padding: 6px 19px; color: var(--ivory); border: 1px solid #8bb0ca30; background: linear-gradient(90deg,#163249b3,#0a1a2b9e); border-radius: 2px }
+.piece .ico { color: #d1dbe3 }
+.rarity-1 .ico { color: var(--teal) }
+.rarity-2 .ico { color: var(--gold) }
+.piece span { font: 600 clamp(16px,1.25vw,20px) var(--mincho); letter-spacing: .1em }
+.piece small { margin-left: auto; color: var(--sub); font-size: 13px; letter-spacing: .06em }
+.piece[aria-pressed=true] { border-color: #ddbd7dd9; background: linear-gradient(90deg,#735c3a7d,#282c32eb); box-shadow: inset 3px 0 var(--gold) }
+.piece[aria-pressed=true] small { color: var(--bright) }
+.piece-desc { padding-inline: 3px; min-height: 94px }
+.piece-desc h4 { font-size: clamp(18px,1.55vw,23px); color: var(--bright); letter-spacing: .07em }
+.piece-desc h4 small { font-size: 12px; margin-left: 1.2em; color: var(--sub); font-family: var(--gothic) }
+.piece-desc strong { font-size: 14px; color: var(--teal); font-weight: 500; display: block; margin: .45em 0 .2em }
+.ward-foot { display: flex; gap: 1em; padding-top: 15px; border-top: 1px solid var(--line); align-items: center; justify-content: space-between }
+.ward-foot .primary { flex: 1 }
+@media (max-height: 810px) {
+  .ward-sheet { gap: 11px; padding-block: 8px 20px }
+  .ward-id h3 { font-size: 29px }
+  .ward-stats { padding-block: 7px }
+  .ward-stats strong { font-size: 22px }
+  .slot-tabs button { padding: 7px 2px }
+  .piece-desc { min-height: 77px }
+  .ward-foot { padding-top: 10px }
+  .bio,.piece-desc p { font-size: 14px; line-height: 1.6 }
+}
+@media (max-width: 1024px) {
+  #wardrobe { --margin: max(2vw,var(--safe-r)); --sheet: max(45vw,370px) }
+  .studio-tools { gap: 7px }
+  .studio-tools button:not(.icon-btn) { padding-inline: 10px; font-size: 14px }
+  .ward-id span { font-size: 13px }
+  .piece { padding-inline: 12px }
+}
+@media (max-height: 680px), (max-width: 760px) {
+  .ward-sheet { gap: 8px; padding-block: 4px 10px }
+  .ward-id h3 { font-size: 23px }
+  .bio,.drag-hint,.dismiss kbd { display: none }
+  .ward-stats { padding-block: 6px }
+  .slot-tabs span { font-size: 15px }
+  .slot-tabs button { gap: .2em }
+  .piece { min-height: 40px }
+  .ward-foot .fine { font-size: 12px; line-height: 1.4 }
+  .ward-foot button { font-size: 15px; min-height: 40px; padding-block: 4px }
+  .studio { --tools: 55px }
+  .studio-tools { gap: 6px }
+}
+@media (max-height: 540px) {
+  #wardrobe { --header: 44px; --sheet: max(49vw,314px) }
+  .ward-head h2 { font-size: 18px }
+  .ward-id { display: none }
+  .studio-tools button:not(.icon-btn) { padding-inline: 7px; gap: 4px }
+  .studio-tools .icon-btn { height: 39px; width: 39px }
+  .studio-tools button:not(.icon-btn) { min-height: 39px }
+  .ward-foot { padding: 5px 0 0 }
+  .ward-sheet { gap: 7px; padding: 4px 8px 9px; background: linear-gradient(90deg,#04121c60,#04121c30) }
+  .pieces { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 4px }
+  .piece { display: grid; gap: 2px; padding: 6px 1px; justify-content: center; justify-items: center }
+  .piece .ico,.piece-desc h4 { display: none }
+  .piece span { font-size: 13px; letter-spacing: .01em }
+  .piece small { margin: 0; font-size: 11px }
+  .piece-desc strong { margin: 0; font-size: 13px }
+  .piece-desc p { font-size: 12px; line-height: 1.45 }
+  .ward-sheet .slot-tabs button { padding-block: 4px }
+  .ward-stats div { align-items: center }
+  .ward-stats span { flex-basis: auto; font-size: 12px }
+  .ward-stats .ico { display: none }
+  .ward-stats strong { font-size: 18px }
+  .piece-desc { min-height: 0 }
+  .slot-tabs b { font-size: 11px }
+}
+@media (max-width: 680px) and (max-height: 540px) {
+  .studio-tools span { display: none }
+  .studio-tools button:not(.icon-btn) { width: 40px }
+}
+@media (max-aspect-ratio: 4/5), (max-width: 720px) and (min-height: 541px) {
+  #wardrobe { --header: 44px; display: grid; grid-template-columns: 1fr; grid-template-rows: calc(var(--header) + var(--safe-t)) minmax(0,1fr) min(46dvh,440px); padding-right: var(--safe-r) }
+  .ward-head { grid-column: 1; padding-inline: 18px; z-index: 1 }
+  .ward-head h2 { font-size: 19px }
+  .dismiss { font-size: 14px }
+  .dismiss kbd,.drag-hint,.bio,.ward-id { display: none }
+  .studio-back { background: linear-gradient(#0512228c,transparent 25%,#04162870 45%,#041221 55%),url('/images/shrine.png') center top / auto 58% no-repeat }
+  .studio { --tools: 48px }
+  .studio-tools { gap: 8px; bottom: 5px }
+  .studio-tools .icon-btn { height: 40px; width: 40px }
+  .studio-tools button:not(.icon-btn) { min-height: 40px; padding-inline: 12px; font-size: 13px }
+  .ward-sheet { gap: 8px; width: min(100%,600px); justify-self: center; padding: 6px 16px 9px; align-self: stretch; background: #061420e0 }
+  .ward-stats { padding-block: 7px }
+  .ward-stats div { align-items: center }
+  .ward-stats span { flex-basis: auto; font-size: 12px }
+  .ward-stats .ico { display: none }
+  .ward-stats strong { font-size: 19px }
+  .slot-tabs span { font-size: 15px }
+  .slot-tabs b { font-size: 11px }
+  .slot-tabs button { padding-block: 4px; gap: .25em }
+  .piece { min-height: 40px; padding-block: 5px; font-size: 14px }
+  .piece span { font-size: 15px }
+  .piece small { font-size: 12px }
+  .pieces { gap: 4px }
+  .piece-desc { min-height: 0 }
+  .piece-desc h4 { display: none }
+  .piece-desc strong { font-size: 13px; margin: 0 }
+  .piece-desc p { font-size: 13px; line-height: 1.5 }
+  .ward-foot { margin-top: auto; padding: 6px 0 8px; position: sticky; bottom: -10px; background: #061420fa; gap: 9px }
+  .ward-foot button { min-height: 40px; padding: 5px 14px; font-size: 14px }
+  .ward-foot .fine { font-size: 11px }
+}
+@media (max-aspect-ratio: 4/5) and (max-height: 780px) {
+  #wardrobe { grid-template-rows: calc(var(--header) + var(--safe-t)) minmax(0,1fr) min(48dvh,340px) }
+  .ward-sheet { padding-block: 3px 6px; gap: 5px }
+  .pieces { grid-template-columns: repeat(3,minmax(0,1fr)) }
+  .piece { display: grid; gap: 3px; padding: 8px 2px; justify-content: center; justify-items: center }
+  .piece span { font-size: 13px; letter-spacing: 0 }
+  .piece small { margin: 0; font-size: 11px; min-height: 1.35em }
+  .piece .ico { display: none }
+  .piece-desc { padding-block: 2px }
+  .ward-foot { position: static; gap: 6px; padding-bottom: 0 }
+}
+@media (max-width: 360px) {
+  .ward-sheet { padding-inline: 9px }
+  .ward-foot .fine { font-size: 10px }
+  .studio-tools { gap: 4px }
+  .studio-tools button:not(.icon-btn) { padding-inline: 9px }
+}
