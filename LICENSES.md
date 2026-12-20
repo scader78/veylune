@@ -1,5 +1,24 @@
 # 外部ソフトウェアとライセンス
 
+## 完成版のクレジット
+
+| 配布物 | 出典・権利表示 | 同梱先 |
+| --- | --- | --- |
+| Three.js 0.187.0、GLTFLoaderなど | The three.js authors、MIT | [Three.jsの許諾表示](public/licenses/three.txt) |
+| しっぽり明朝、600ウェイト | Copyright 2021 The Shippori Mincho Project Authors、SIL Open Font License 1.1。[Fontsource配布パッケージ5.3.1](https://registry.npmjs.org/@fontsource/shippori-mincho/-/shippori-mincho-5.3.1.tgz) | [字体の許諾表示](public/licenses/shippori-mincho.txt) |
+
+静的サイト版は `dist/licenses/` に両方の全文を置く。単一HTML版の末尾には `third-party-notices` というIDのtemplate要素として同じ表示を埋め込んでいる。配布時はこれらの表示を一緒に残す。フォントはパッケージの分割済みファイルをそのまま使う。単一HTML版ではWOFF2を選択する。
+
+探索用モデルの書き出しにはThree.jsに同梱された [meshoptimizer](https://github.com/zeux/meshoptimizer) のMeshoptSimplifierを使用した。Copyright 2016–2026 Arseny Kapoulkine、MIT。`tools/art/field.mjs` から使用し、ゲーム本体には簡略化後の自作モデルを含める。Blender本体やテスト用ブラウザは同梱しない。
+
+## 本作のために作成した素材
+
+- 月城澪、武器、盾、服は本プロジェクトのBlenderスクリプトで制作した。敵、ダンジョン、水面、灯り、空間演出はThree.jsで生成する。第三者のゲームからのモデルやモーションは使用していない。
+- タイトル原画と鑑賞背景は内蔵のOpenAI画像生成ツールで作成した。[原画と最終プロンプトの記録](docs/illustrations.md)を参照。肖像とカットインは原画の一部分をCSSで表示する。ロゴ、操作用アイコン、ゲーム画面の文字は個別に実装した。
+- 音楽、足音、武器音、決定音は [Web Audioの生成処理](src/audio.ts) で構成した。音源ファイルや既存楽曲のサンプルは使用していない。
+
+上記は利用した外部要素の記録。リポジトリ全体や本作固有の素材への新たな配布ライセンスは設定していない。
+
 ## 2026-12-19　PHASE 0
 
 ゲーム素材は未導入。環境テスト用の立方体と単色PNGは自作の一時データ。npmの実行時依存は [Three.js](https://github.com/mrdoob/three.js/blob/dev/LICENSE) のみ。静的配布時には [Three.jsの著作権・許諾表示](licenses/three.LICENSE.txt) を同梱する。

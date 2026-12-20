@@ -1,5 +1,41 @@
 # 開発環境と再検証手順
 
+## 完成版の環境
+
+2026年12月19日～20日（日本時間）。実装・検証はWindows x64、PowerShell、Node.js 26.9.0、npm 12.2.0、Blender 5.3.0で行った。テストではTypeScriptをNodeから直接インポートするため `package.json` でNode 22.18以上を指定した。再現時は検証済みの26.9.0を推奨する。
+
+ゲーム用に追加したパッケージは [@fontsource/shippori-mincho 5.3.1](https://registry.npmjs.org/@fontsource/shippori-mincho/-/shippori-mincho-5.3.1.tgz) のみ。SIL OFL 1.1、配置先 `node_modules/@fontsource/shippori-mincho`。公式npmから `npm install --save-exact --ignore-scripts --no-audit --no-fund @fontsource/shippori-mincho@5.3.1 --registry=https://registry.npmjs.org` で導入し、フォント読込・ゲーム表示・静的サイトと単一HTMLの両ビルドを確認した。フォントはOSに登録しない。ロックファイルはプロジェクト自身を除く75エントリで、プラットフォーム別の候補も含む。Windowsで実際に導入したのは準備時の28件と追加の1件。各直接依存の版を `npm ls --depth=0` で照合した。
+
+### ソースから再現する
+
+クリーンな複製内で次を実行する。ゲームの起動だけなら[README](README.md)の単一HTML版も使える。
+
+```powershell
+npm ci --ignore-scripts --no-fund --no-audit
+npm test
+npm run build
+npm run offline
+npm run preview
+```
+
+### ブラウザで再検証する
+
+プレイ用のサーバーとは別に、各テストがローカル配信と一時ブラウザプロファイルを管理する。未導入の場合だけ `node node_modules/playwright/cli.js install --no-remove chromium webkit` でフル版ChromiumとWebKitを準備する。全5環境のテストにはChromeとEdgeも必要。PlaywrightのWindows版WebKitは音声APIなしで動作した。端末固有のGPU性能、物理スピーカー、iOSのブラウザUI、ノッチは実機確認が必要。
+
+```powershell
+npm run test:matrix
+npm run test:offline
+npm run test:playthrough
+npm run test:recovery
+npm run test:world
+```
+
+`test:browser` はChromiumのPCとタッチの2設定を対象にする。`test:matrix` はChrome、Edge、モバイル設定のWebKitも加える。静的サイト版はビルド直後に検証する。`test:offline` は `VEYLUNE.html` をディスクから直接開く。`test:playthrough` は通常のキーとボタン操作で地図93を攻略する。[攻略手順](docs/logic.md)に記載した環境変数で配信中の完成版も指定できる。`test:recovery` は一時ブラウザ内で保存・モデル読込・WebGLの障害を模擬する。テスト用の生成物は `.cache/` に置く。CIはUbuntuで単体テストと両ビルドを行い、Windowsのブラウザ検証は別途実施する。
+
+モデルの再生成には[Blender手順](docs/hero.md)を使用する。Gitに保存したGLBをそのまま使う場合はBlenderやPythonの準備は不要。[GPUとソフトウェア描画の計測条件](docs/world.md)も確認できる。
+
+## 開発開始前の環境確認記録
+
 2026-12-19（日本時間）に行った PHASE 0 の調査。対象は [scader78/veylune](https://github.com/scader78/veylune) のローカル作業フォルダ「ターン制3DダンジョンRPG」。ゲームの開発時間は未計測。未解消のREQUIRED項目はない。
 
 ## 判定
