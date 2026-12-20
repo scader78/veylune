@@ -166,13 +166,15 @@ async function outfit(gallery:boolean) {
   layers()
   try {
     await dress.open(gallery?newGame(0).player:state!.player,gallery)
+    loading=false
+    layers()
     if(!gallery&&recentGear) {
       dress.select(recentGear.slot)
       dress.previewItem(recentGear.index)
       markNewGear()
+    } else {
+      $('sheet').querySelector<HTMLButtonElement>('.slot-tabs [aria-pressed=true]')?.focus({preventScroll:true})
     }
-    loading=false
-    layers()
   } catch(error) {failure(error)}
 }
 
@@ -303,7 +305,7 @@ function command(id:string) {
   }
 }
 
-const releaseInput=bindInput({
+const {releaseInput,pollGamepad}=bindInput({
   mode, command, action:act, fast:()=>pref.fast, unlock:()=>sound.unlock(),
   pick:(x,y,aim)=>{
     if(!state||!world)return
@@ -352,6 +354,7 @@ function tick(time:number) {
   previous=time
   sound.frame()
   try {
+    pollGamepad(time,dt)
     if(!document.hidden && !loading) {
       if(dress.active)dress.studio?.frame(dt)
       else if(state&&!panels.length)world?.update(dt)

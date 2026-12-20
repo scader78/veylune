@@ -1,5 +1,6 @@
 import type { Action } from './game/types.ts'
 import { dirs } from './ui/hud.ts'
+import { padButton, padButtons, padDirection, standardGamepad } from './gamepad.ts'
 
 type Handlers = {
   mode:()=> 'home'|'run'|'panel'|'studio'|'busy'
@@ -19,14 +20,18 @@ const hotkeys:Record<string,string> = {
   KeyL:'log', KeyH:'guide', KeyV:'zoom', Tab:'map', Escape:'pause', Enter:'stairs', NumpadEnter:'stairs',
 }
 const diagonal:Record<number,number> = {1:2,5:8,7:6,3:0}
-const selectables='button:not(:disabled),input:not(:disabled),[tabindex="0"]'
+const selectables='button:not(:disabled),input:not(:disabled),[tabindex="0"]:not(:disabled)'
 
-function moveFocus(root:HTMLElement,delta:number) {
-  const nodes=Array.from(root.querySelectorAll<HTMLElement>(selectables)).filter(el=>el.offsetWidth>0&&el.offsetHeight>0)
+function focusable(root:HTMLElement) {
+  return Array.from(root.querySelectorAll<HTMLElement>(selectables)).filter(el=>el.offsetWidth>0&&el.offsetHeight>0)
+}
+
+function moveFocus(root:HTMLElement,delta:number,gamepad=false) {
+  const nodes=focusable(root)
   if (!nodes.length) return
   const focused = root.contains(document.activeElement) ? document.activeElement : root.querySelector('.chosen')
   const index = nodes.indexOf(focused as HTMLElement)
-  const next=nodes[(Math.max(index,0)+delta+nodes.length)%nodes.length]
+  const next=index===-1&&gamepad ? nodes[0] : nodes[(Math.max(index,0)+delta+nodes.length)%nodes.length]
   next.focus({preventScroll:true})
   next.scrollIntoView({block:'nearest',inline:'nearest'})
 }
@@ -61,13 +66,38 @@ export function bindInput(events:Handlers) {
     button?.classList.add('pressed')
     held={code,pointer,button,timer:window.setTimeout(run,events.fast()?220:340)}
   }
-  window.addEventListener('blur',release)
-  document.addEventListener('visibilitychange',release)
+  const page=document.documentElement
+  let pad:Gamepad|undefined
+  let previousButtons=0, previousDirection=4
+  let previousMode:ReturnType<Handlers['mode']>|undefined
+  let nextMenuMove=Infinity
+  let requireNeutral=false
+  const clearGamepadHint=()=>delete page.dataset.input
+  function resetGamepad() {
+    if(pad)requireNeutral=true
+    if(held?.code==='gamepad')release()
+    previousButtons=0
+    previousDirection=4
+    nextMenuMove=Infinity
+  }
+  function suspendInput() {
+    resetGamepad()
+    release()
+  }
+  window.addEventListener('blur',suspendInput)
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)suspendInput()})
+  window.addEventListener('gamepaddisconnected',e=>{
+    if(e.gamepad.index!==pad?.index)return
+    resetGamepad()
+    pad=undefined
+    clearGamepadHint()
+  })
   window.addEventListener('keyup',e=>{if(e.code===held?.code)release()})
   const pointerUp=(e:PointerEvent)=>{if(e.pointerId===held?.pointer)release()}
   document.addEventListener('pointercancel',pointerUp,true)
   document.addEventListener('pointerup',pointerUp,true)
   document.addEventListener('pointerdown',e=>{
+    clearGamepadHint()
     events.unlock()
     if(e.button!==0) return
     const target=(e.target as HTMLElement).closest<HTMLElement>('[data-dir]')
@@ -97,6 +127,7 @@ export function bindInput(events:Handlers) {
   document.addEventListener('keydown',e=>{
     if(e.altKey||e.metaKey || e.isComposing) return
     if(e.ctrlKey && !e.code.startsWith('Arrow')) return
+    clearGamepadHint()
     const mode=events.mode()
     if(mode==='busy') return
     const input=e.target instanceof HTMLInputElement
@@ -163,5 +194,88 @@ export function bindInput(events:Handlers) {
       moveFocus(root, (e.shiftKey||e.code==='ArrowUp'||e.code==='ArrowLeft')?-1:1)
     }
   })
-  return ()=>{release();setAiming(false)}
+  function pollGamepad(time:number, dt:number) {
+    if(document.hidden||!document.hasFocus())return
+    const current=standardGamepad(pad)
+    if(pad&&(current?.index!==pad.index||current.id!==pad.id)) {
+      resetGamepad()
+      clearGamepadHint()
+    }
+    pad=current
+    if(!pad)return
+
+    const mode=events.mode()
+    const buttons=padButtons(pad)
+    const direction=padDirection(pad,previousDirection!==4)
+    const directionChanged=direction!==previousDirection
+    const justPressed=buttons&~previousButtons
+    const facingChanged=!!((buttons^previousButtons)&(1<<padButton.lb))
+    const pressed=(button:number)=>!!(justPressed&(1<<button))
+    if(mode!==previousMode)nextMenuMove=Infinity
+    previousButtons=buttons
+    previousDirection=direction
+    previousMode=mode
+    if(requireNeutral) {
+      if(!buttons&&direction===4)requireNeutral=false
+      return
+    }
+    if(mode==='busy')return
+    if(justPressed||(directionChanged&&direction!==4)) {
+      page.dataset.input='gamepad'
+      events.unlock()
+    }
+
+    if(mode==='run') {
+      if((directionChanged||facingChanged)&&held?.code==='gamepad')release()
+      const action=runPadCommands.find(([button])=>pressed(button))
+      if(action) {
+        release()
+        setAiming(false)
+        events.command(action[1])
+      } else if(direction!==4&&(directionChanged||facingChanged)) {
+        start(direction,'gamepad',!!(buttons&(1<<padButton.lb)))
+      }
+      return
+    }
+
+    const root=document.getElementById(mode==='home'?'title':mode==='studio'?'wardrobe':'overlay')!
+    if(mode!=='home'&&(pressed(padButton.east)||pressed(padButton.start))) {
+      events.command('back')
+      return
+    }
+    if(mode==='studio'&&(pressed(padButton.lb)||pressed(padButton.rb))) {
+      events.command(pressed(padButton.lb)?'rotate-left':'rotate-right')
+      return
+    }
+    if(pressed(padButton.south)) {
+      const active=document.activeElement
+      const target=root.contains(active) ? active : root.querySelector('.chosen') ?? focusable(root)[0]
+      if(target instanceof HTMLButtonElement&&!target.disabled)target.click()
+      return
+    }
+    if(direction!==4&&(directionChanged||time>=nextMenuMove)) {
+      nextMenuMove=time+(directionChanged?330:130)
+      const [dx,dy]=dirs[direction]
+      const active=document.activeElement
+      if(dx&&!dy&&active instanceof HTMLInputElement&&active.type==='range'&&root.contains(active)) {
+        dx<0 ? active.stepDown() : active.stepUp()
+        active.dispatchEvent(new Event('input',{bubbles:true}))
+      } else moveFocus(root,dy||dx,true)
+    }
+    const scroll=pad.axes[3]??0
+    if(mode==='panel'&&Math.abs(scroll)>.3) {
+      const active=document.activeElement
+      const area=root.contains(active) ? active?.closest('.scroll') : null
+      const target=area??root.querySelector('.scroll')
+      target?.scrollBy(0,scroll*dt*570)
+    }
+  }
+
+  return {releaseInput:()=>{release();setAiming(false)},pollGamepad}
 }
+
+const runPadCommands:[number,string][] = [
+  [padButton.start,'pause'],[padButton.select,'map'],[padButton.lt,'equip'],[padButton.rt,'stairs'],
+  [padButton.west,'bag'],[padButton.north,'skill'],[padButton.south,'attack'],[padButton.east,'wait'],
+  [padButton.rb,'potion'],[padButton.leftStick,'zoom'],
+]
