@@ -18,6 +18,7 @@
     "test:browser": "node tools/browser-test.mjs",
     "test:matrix": "node tools/browser-test.mjs --matrix",
     "test:offline": "node tools/browser-test.mjs --offline",
+    "test:gamepad": "node tools/gamepad-test.mjs",
     "test:recovery": "node --test tools/recovery-test.mjs",
     "test:world": "node tools/world/survey.mjs",
     "test:playthrough": "node --test tools/playthrough.mjs"

@@ -59,8 +59,20 @@ function guide(tab: number) {
     ${keys('V/M/F','視点切替・消音・全画面')}
     ${keys('H/Esc','遊び方・メニュー／戻る')}
   </dl>`
-  return `<div class="tabs">${['探索','月縫いと敵','操作キー'].map((name,i)=>`<button data-act="guide-tab:${i}" aria-pressed="${i===tab}">${name}</button>`).join('')}</div>
-    <div class="scroll guide-scroll" tabindex="0">${[controls,tactics,keyboard][tab]}</div>`
+  const gamepad = `<dl class="controls-list">
+    ${keys('十字キー・左スティック','探索で8方向に移動。メニューでは項目を選択')}
+    ${keys('下（A・×）','攻撃／メニューの決定')}
+    ${keys('右（B・○）','防御して待機／メニューから戻る')}
+    ${keys('左（X・□）/上（Y・△）','道具袋／月縫い')}
+    ${keys('LB・L1 ＋ 方向/RB・R1','向きだけ変える／月雫の薬')}
+    ${keys('LT・L2/RT・R2','装備／階段を降りる')}
+    ${keys('View・Create/Menu・Options','地図／メニュー')}
+    ${keys('左スティック押し込み','探索中の視点を切り替える')}
+    ${keys('右スティック','説明や戦闘ログを上下にスクロール')}
+    ${keys('LB・L1/RB・R1','装備・鑑賞画面で澪を回転')}
+  </dl>`
+  return `<div class="tabs">${['探索','月縫いと敵','操作キー','コントローラー'].map((name,i)=>`<button data-act="guide-tab:${i}" aria-pressed="${i===tab}">${name}</button>`).join('')}</div>
+    <div class="scroll guide-scroll" tabindex="0">${[controls,tactics,keyboard,gamepad][tab]}</div>`
 }
 
 function settings(p:Preferences) {

@@ -77,6 +77,7 @@ export function titleMarkup() {
       <nav id="title-actions" aria-label="タイトルメニュー"></nav>
     </div>
     <div class="title-keys keyboard-only"><span>${keycap('↑')}${keycap('↓')} 選択</span><span>${keycap('Enter')} 決定</span></div>
+    <div class="title-keys gamepad-keys"><span>十字キー／左スティックで選択</span><span>下のボタンで決定</span></div>
     <span class="version">Ver. 1.0</span>
   </section>`
 }

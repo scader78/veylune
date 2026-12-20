@@ -38,6 +38,7 @@ button:active:not(:disabled) { filter: brightness(1.38) }
 button:disabled { cursor: default; opacity: .43 }
 button:focus { outline: none }
 button:focus-visible, input:focus-visible { outline: 2px solid var(--bright); outline-offset: 3px }
+:root[data-input=gamepad] :is(button,input,[tabindex="0"]):focus { outline: 2px solid var(--bright); outline-offset: 2px }
 button > * { pointer-events: none }
 button kbd { pointer-events: none }
 input[type=range] { cursor: pointer; accent-color: var(--gold) }

@@ -37,6 +37,9 @@
 .title-keys, .version { position: absolute; bottom: calc(var(--safe-b) + 2.6vh); font-family: var(--mincho); text-shadow: 0 1px 5px #000; color: #f3e7d1 }
 .title-keys { left: calc(2.4vw + var(--safe-l)); font-size: 13px; display: flex; gap: 18px; align-items: center }
 .title-keys > span { display: flex; align-items: center; gap: 4px }
+.gamepad-keys { display: none }
+:root[data-input=gamepad] .title-keys.keyboard-only { display: none }
+:root[data-input=gamepad] .gamepad-keys { display: flex; flex-wrap: wrap; gap: 4px 14px }
 .version { right: calc(var(--safe-r) + 2.5vw); font: 14px var(--numeric); letter-spacing: .1em }
 .embers i { position: absolute; width: var(--size); height: var(--size); border-radius: 50%; color: #ffca70; background: currentColor; box-shadow: 0 0 5px currentColor, 0 0 10px currentColor; animation: float-ember 16s linear infinite; opacity: 0 }
 .embers i:nth-child(4n) { color: #90ede8 }
