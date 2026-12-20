@@ -57,10 +57,10 @@ export async function createHero(detail: Detail = 'portrait'): Promise<Hero> {
       throw error;
     });
   }
-  const original = await asset.blueprint;
-  const model = original.clone(true);
-  const hero = bindHero(model, () => {
-    if (--asset.users > 0) return;
+  const blueprint = asset.blueprint;
+  const original = await blueprint;
+  function release() {
+    if (--asset.users > 0 || asset.blueprint !== blueprint) return;
     asset.blueprint = undefined;
     const disposed = new Set<MeshStandardMaterial>();
     original.traverse(node => {
@@ -73,9 +73,16 @@ export async function createHero(detail: Detail = 'portrait'): Promise<Hero> {
         m.dispose();
       }
     });
-  });
+  }
   asset.users++;
-  return hero;
+  try {
+    return bindHero(original.clone(true), release);
+  } catch (error) {
+    // A syntactically valid GLB can still be missing a joint or a slot.
+    // Discard the broken template so a retry fetches a working model.
+    release();
+    throw error;
+  }
 }
 
 /** Bind one imported Mio rig. This entry also permits headless validation of the GLB. */

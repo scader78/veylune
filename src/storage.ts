@@ -72,6 +72,7 @@ export function savedRun() {
 }
 export const hasUnreadableSave = () => Boolean(read(file)) && !savedRun()
 export const saveRun = (s: GameState) => write(file, s.phase === 'playing' ? saveGame(s) : null)
+export const hasPendingSave = () => pending.has(file)
 
 export function history(): RecordEntry[] {
   const data = parse(records)
@@ -86,6 +87,7 @@ export function finish(s: GameState) {
     phase: s.phase, seed: s.seed, turn: s.turn, kills: s.kills, floor: s.floor,
     level: s.player.level, date: Date.now(),
   }
-  write(records, JSON.stringify([entry, ...history().slice(0, 11)]))
-  saveRun(s)
+  const cleared = saveRun(s)
+  const recorded = write(records, JSON.stringify([entry, ...history().slice(0, 11)]))
+  return cleared && recorded
 }
