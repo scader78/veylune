@@ -13,6 +13,7 @@ const hz = (midi:number) => 440 * Math.pow(2,(midi-69)/12)
 /** Original plucked bell melody and action effects, synthesized locally. */
 export class Soundscape {
   private ctx?: AudioContext
+  private mix?: GainNode
   private music?: GainNode
   private effects?: GainNode
   private air?: AudioBuffer
@@ -39,16 +40,18 @@ export class Soundscape {
         master.knee.value = 15
         master.ratio.value = 6
         master.connect(ctx.destination)
+        this.mix = ctx.createGain()
+        this.mix.connect(master)
         this.music = ctx.createGain()
         this.effects = ctx.createGain()
-        this.music.connect(master)
-        this.effects.connect(master)
+        this.music.connect(this.mix)
+        this.effects.connect(this.mix)
         const delay = ctx.createDelay(1)
         const feedback = ctx.createGain()
         delay.delayTime.value = .414
         feedback.gain.value = .21
         this.music.connect(delay).connect(feedback)
-        feedback.connect(master)
+        feedback.connect(this.mix)
         feedback.connect(delay)
         this.air = ctx.createBuffer(1, Math.floor(ctx.sampleRate*.4),ctx.sampleRate)
         const x = this.air.getChannelData(0)
@@ -64,6 +67,8 @@ export class Soundscape {
     const ctx=this.ctx
     if (!ctx || !this.music || !this.effects) return
     const enabled = this.prefs.muted ? 0 : 1
+    // Keep already scheduled notes and delay tails inside the mute envelope.
+    this.mix?.gain.setTargetAtTime(enabled,ctx.currentTime,.009)
     this.music.gain.setTargetAtTime(enabled*this.prefs.music/100,ctx.currentTime,.025)
     this.effects.gain.setTargetAtTime(enabled*this.prefs.effects/100,ctx.currentTime,.02)
   }
