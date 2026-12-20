@@ -70,6 +70,7 @@ TypeScript、Three.js、Vite、Web Audio APIで構築しました。モデルの
 | `npm run build` / `npm run offline` | 静的サイト版、単一HTML版の生成 |
 | `npm run test:browser` / `npm run test:matrix` | 直前にビルドした静的版でPC・タッチの検証、または全5環境 |
 | `npm run test:offline` | 単一HTML版を直接開いて検証 |
+| `node tools/output-test.mjs` | 単一HTMLで音声出力、消音と復帰、長押し、12画面サイズのボタン配置を検査 |
 | `npm run test:playthrough` | ブラウザでの装備全組、全階攻略、敗北と再挑戦 |
 | `npm run test:recovery` / `npm run test:world` | 障害からの復旧、描画場面の検査 |
 
