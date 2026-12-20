@@ -10,7 +10,7 @@ export function newGame(seed = Math.floor(Math.random() * 4294967296)): GameStat
   seed >>>= 0;
   const floor = generateFloor(seed, 1);
   const player: Player = {
-    ...floor.player, facing: { x: 1, y: 1 }, hp: maxHealth(1), maxHp: maxHealth(1),
+    ...floor.player, facing: { x: 0, y: 1 }, hp: maxHealth(1), maxHp: maxHealth(1),
     level: 1, xp: 0, nextXp: xpThreshold(1), gear: { weapon: 0, shield: 0, outfit: 0 },
     owned: { weapon: [0], shield: [0], outfit: [0] }, items: { potion: 2, dew: 1, seal: 1 },
     charge: 3, trail: [],
@@ -79,7 +79,7 @@ function descend(turn: Turn): void {
   state.nextId = next.nextId;
   Object.assign(p, next.player);
   p.trail = [];
-  p.facing = { x: 1, y: 1 };
+  p.facing = { x: 0, y: 1 };
   events.push({ type: 'stairs', actor: 0, amount: state.floor, ...at(p) });
   const recovered = heal(turn, Math.ceil(p.maxHp / 3));
   note(state, '地下' + state.floor + '階　' + FLOOR_NAMES[state.floor - 1] +

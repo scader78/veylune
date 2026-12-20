@@ -12,7 +12,7 @@ import { Soundscape } from './audio.ts'
 import { titleMarkup, titleChoices } from './ui/title.ts'
 import { fieldMarkup, renderHud, standingOnStairs, announce, toast } from './ui/hud.ts'
 import { wardrobeMarkup, Wardrobe } from './ui/wardrobe.ts'
-import { showPanel, type Panel } from './ui/panels.ts'
+import { chapters, showPanel, type Panel } from './ui/panels.ts'
 import { icon } from './ui/icons.ts'
 import type { World } from './world/index.ts'
 
@@ -22,6 +22,7 @@ const sound = new Soundscape(pref)
 const dress = new Wardrobe()
 const panels:Panel[] = []
 let state:GameState|undefined
+let recentGear:{slot:Slot,index:number}|undefined
 let world:World|undefined
 let loading=false, ending=false, saveWarning=false
 let seed:number|undefined
@@ -95,6 +96,7 @@ function home() {
   clearTimeout(endingTimer)
   ending=false
   state=undefined
+  markNewGear()
   releaseInput()
   dismissAll()
   $('announcement').hidden=true
@@ -104,11 +106,20 @@ function home() {
   sound.location(0)
 }
 
+function markNewGear(item?:{slot:Slot,index:number}) {
+  recentGear=item
+  const control=document.querySelector<HTMLButtonElement>('.cmd-equip')!
+  control.classList.toggle('new-gear',!!item)
+  control.setAttribute('aria-label',item?'装備　新しい品を確認':'装備')
+  control.title=item?'新しい装備を試す (C)':'装備 (C)'
+}
+
 function store() {
-  if (state && !saveRun(state) && !saveWarning) {
-    saveWarning=true
-    toast('ブラウザへの保存ができません。このタブを閉じるまでの記録です。',4200)
-  }
+  if(!state)return
+  const ok=saveRun(state)
+  if(!ok&&!saveWarning) toast('ブラウザへの保存ができません。再読み込みやタブを閉じると未保存の進行を失います。',5000)
+  else if(ok&&saveWarning)toast('自動保存を再開しました。')
+  saveWarning=!ok
 }
 
 function failure(reason: unknown) {
@@ -135,6 +146,7 @@ async function enter(next:GameState, resume=false) {
     world.sync(next,[])
     world.update(.016)
     state=next
+    markNewGear()
     blockedUntil=0
     ending=false
     sound.location(state.floor)
@@ -142,7 +154,8 @@ async function enter(next:GameState, resume=false) {
     layers()
     store()
     renderHud(state)
-    announce(resume?'探索を再開　・　地下'+state.floor+'階':'地下 一 階',FLOOR_NAMES[state.floor-1])
+    if(resume)announce('探索を再開　・　地下'+state.floor+'階',FLOOR_NAMES[state.floor-1])
+    else announce('地下 一 階',FLOOR_NAMES[0],4900,chapters[0])
   } catch(error) {failure(error)}
 }
 
@@ -153,6 +166,11 @@ async function outfit(gallery:boolean) {
   layers()
   try {
     await dress.open(gallery?newGame(0).player:state!.player,gallery)
+    if(!gallery&&recentGear) {
+      dress.select(recentGear.slot)
+      dress.previewItem(recentGear.index)
+      markNewGear()
+    }
     loading=false
     layers()
   } catch(error) {failure(error)}
@@ -170,8 +188,14 @@ function act(action:Action):boolean {
     }
     return false
   }
-  state=result.state
   const events=result.events
+  for(const event of events) {
+    const loot=event.loot
+    if(loot?.kind==='gear'&&!state.player.owned[loot.slot].includes(loot.index)) {
+      markNewGear({slot:loot.slot,index:loot.index})
+    }
+  }
+  state=result.state
   if(action.type==='use')dismissAll()
   sound.react(events,state.player.gear.weapon)
   world.sync(state,events)
@@ -188,24 +212,28 @@ function act(action:Action):boolean {
     void el.offsetWidth
     el.classList.add('flash')
   }
-  if (action.type==='skill' && pref.motion) {
+  const levelUp=events.some(e=>e.type==='level')
+  const cutIn=action.type==='skill' && pref.motion
+  if (cutIn) {
     clearTimeout(flashTimer)
+    $('skill-flash').querySelector('small')!.textContent=levelUp?'レベル '+state.player.level+' に上昇':''
     $('skill-flash').hidden=false
     flashTimer=window.setTimeout(()=>$('skill-flash').hidden=true,670)
   }
   if (action.type==='stairs') {
     sound.location(state.floor)
-    announce(`地下 ${state.floor} 階`,FLOOR_NAMES[state.floor-1])
-  } else if(events.some(e=>e.type==='level')) announce('月の加護','レベル '+state.player.level,1250)
-  else if(state.turn>0 && action.type!=='equip') $('announcement').hidden=true
+    announce(`地下 ${state.floor} 階`,FLOOR_NAMES[state.floor-1],4700,chapters[state.floor-1])
+  } else if(levelUp&&!cutIn) announce('月の加護','レベル '+state.player.level,1250)
+  else $('announcement').hidden=true
   if (state.phase!=='playing') {
     releaseInput()
     ending=true
-    finish(state)
+    const savedResult=finish(state)
     $('announcement').hidden=true
     endingTimer=window.setTimeout(()=>{
       ending=false
       openPanel('result')
+      if(!savedResult)toast('今回の結果をブラウザへ保存できませんでした。',4300)
     },pref.motion ? 1150:280)
     return false
   }
@@ -241,6 +269,7 @@ function command(id:string) {
       break
     }
     case 'home':home();break
+    case 'journal':openPanel('records');break
     case 'back':back();break
     case 'pause':case 'guide':case 'bag':case 'map':case 'log':case 'settings':case 'records':
       openPanel(name);break

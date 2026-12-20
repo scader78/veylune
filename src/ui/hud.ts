@@ -3,6 +3,7 @@ import type { GameState } from '../game/types.ts'
 import { icon, iconButton, keycap } from './icons.ts'
 import type { Icon } from './icons.ts'
 import { paintMap } from './map.ts'
+import { threadTargets } from '../game/combat.ts'
 
 export const dirs = [[-1,-1],[0,-1],[1,-1],[-1,0],[0,0],[1,0],[-1,1],[0,1],[1,1]]
 const directionNames = ['左上','上','右上','左','向きを変える','右','左下','下','右下']
@@ -53,7 +54,7 @@ export function fieldMarkup() {
     </div>
     <div id="hit-flash"></div>
     <div id="announcement" class="announcement" hidden></div>
-    <div id="skill-flash" aria-hidden="true" hidden><b>月 縫 い</b></div>
+    <div id="skill-flash" aria-hidden="true" hidden><b>月 縫 い<small></small></b></div>
   </section>`
 }
 
@@ -80,6 +81,10 @@ export function renderHud(s: GameState) {
   $('charge').textContent = `${p.charge}/${MAX_CHARGE}`
   const skill = document.querySelector<HTMLButtonElement>('.cmd-skill')!
   skill.classList.toggle('charged',p.charge===MAX_CHARGE)
+  const targets=threadTargets(s)
+  skill.title=`月縫い (E)　直近${p.trail.length}歩の糸と周囲1マス　視界内の対象 ${targets}体`
+  const skillName=skill.querySelector('.cmd-label')!.firstChild!
+  skillName.textContent=p.charge===MAX_CHARGE&&targets?'月縫い ×'+targets:'月縫い'
   skill.style.setProperty('--progress', `${p.charge / MAX_CHARGE * 100}%`)
   $('descend').hidden = !standingOnStairs(s)
   const boss = s.enemies.find(e=>e.kind==='boss' && s.map.visible[e.y][e.x])
@@ -102,11 +107,12 @@ export function renderHud(s: GameState) {
 }
 
 let announceTimer = 0
-export function announce(eyebrow: string, title: string, ms = 1600) {
+export function announce(eyebrow: string, title: string, ms = 1600, line = '') {
   const box = document.getElementById('announcement')!
   clearTimeout(announceTimer)
   box.hidden = false
-  box.innerHTML = `<small>${eyebrow}</small><b>${title}</b>`
+  box.innerHTML = `<small>${eyebrow}</small><b>${title}</b>${line?`<p>${line}</p>`:''}`
+  box.classList.toggle('chapter',!!line)
   box.getAnimations().forEach(a=>{a.cancel();a.play()})
   announceTimer = window.setTimeout(()=>box.hidden=true, ms)
 }

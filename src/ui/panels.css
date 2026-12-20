@@ -48,6 +48,7 @@
 .tabs button[aria-pressed=true] { color: var(--bright); background: linear-gradient(transparent,#d4b57c1a); border-color: var(--gold) }
 .tabs button:hover { color: white }
 .guide-copy p,.log-list p,.epilogue { margin-bottom: 1em }
+.panel-log .epilogue { white-space: pre-line }
 .guide-copy b { color: var(--gold) }
 .guide-scroll { max-height: 55dvh }
 .controls-list { display: grid; grid-template-columns: max-content 1fr; align-items: center; gap: 14px; padding: 5px; font-size: 14px }
@@ -77,12 +78,35 @@
 .item-icon.dew { color: var(--teal) }
 .record > :last-child { margin-left: auto }
 .history-list { min-height: 54px }
+.daily { display: flex; gap: 16px; padding: 14px 16px; align-items: center; text-align: left; color: var(--bright); border: 1px solid #e2c18177; background: linear-gradient(100deg,#123e4fe6,#16334abd),url('/images/shrine.png') center 55% / cover }
+.daily:hover { filter: brightness(1.2) }
+.daily span { font: 600 21px var(--mincho); letter-spacing: .08em }
+.daily b { font-size: 15px; font-weight: 600 }
+.daily small { display: block; font: 13px/1.7 var(--gothic); color: var(--sub); margin-top: 6px; letter-spacing: .02em }
+.daily .ico:first-child { font-size: 28px; color: var(--teal) }
+.daily .ico:last-child { margin-left: auto }
+.panel-records { overflow-y: auto; scrollbar-width: thin }
+.panel-records > :not(.history-list) { flex-shrink: 0 }
+@media (max-width: 480px), (max-height: 495px) {
+  .daily { gap: 9px; padding: 10px }
+  .daily span { font-size: 17px }
+  .daily b { font-size: 13px }
+  .daily small { font-size: 11px }
+  .daily .ico:first-child { font-size: 21px }
+  .daily .ico:last-child { font-size: 12px }
+  .history-list { min-height: 76px }
+}
 #seed-form { display: flex; gap: 9px; align-items: end }
 #seed-form label { min-width: 0; flex: 1; color: var(--gold); font-size: 13px }
 #seed-form input { display: block; margin-top: 4px; width: 100%; border: 1px solid #b6c8d95c; padding: 8px; color: var(--ivory); background: #041323; font-size: 16px; height: 45px }
 #big-map { display: block; object-fit: contain; width: 100%; min-height: 0; max-height: 56dvh; background: #041322b8 }
 .map-key { display: flex; gap: 1.1em; justify-content: center; font-size: 14px }
 .panel-map .fine { text-align: center }
+.panel-map .thread-key { display: flex; align-items: center; justify-content: center; gap: .5em; flex-wrap: wrap; font-size: 13px; line-height: 1.4; color: var(--teal) }
+@media (max-height: 485px) {
+  .panel-map .fine { display: none }
+  .panel-map .thread-key { font-size: 12px }
+}
 .log-list { border-block: 1px solid var(--line); margin: 15px 0; padding: 14px 0 }
 .log-list p { margin: .17em 0; font-size: 14px; color: var(--sub) }
 .log-list p:first-child { color: var(--ivory) }

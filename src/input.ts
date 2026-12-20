@@ -130,6 +130,7 @@ export function bindInput(events:Handlers) {
         e.preventDefault()
         if(!e.repeat) (nav.querySelector('.chosen') as HTMLButtonElement)?.click()
       } else if(e.code==='KeyH'&&!e.repeat)events.command('guide')
+      else if(e.code==='KeyR'&&!e.repeat)events.command('journal')
       return
     }
     if (e.code==='Escape'||(mode==='studio' && e.code==='KeyC')) {

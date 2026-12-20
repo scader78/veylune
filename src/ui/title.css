@@ -58,6 +58,7 @@
   .title-stack h1 { width: min(86vw,50vh); filter: drop-shadow(0 2px 6px #020812) drop-shadow(0 0 20px #020812bd) }
   .title-tools { right: calc(var(--safe-r) + 16px); top: calc(var(--safe-t) + 16px); gap: 9px }
   .title-tools button { width: 40px; height: 40px }
+  .title-tools [data-act=journal] { position: fixed; left: calc(var(--safe-l) + 16px); top: calc(var(--safe-t) + 16px) }
   .subtitle { font-size: clamp(17px,4.5vw,26px) }
   .choice { height: clamp(42px,6vh,75px); font-size: clamp(18px,2.6vh,30px) }
   #title-actions { gap: .6vh; width: min(88vw,40vh) }

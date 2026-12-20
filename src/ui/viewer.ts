@@ -84,8 +84,8 @@ export class PortraitStudio {
     this.focus+=(this.magnify-this.focus)*damp
     this.avatar.root.rotation.y=this.yaw
     this.avatar.update(dt)
-    const fullSpan=Math.max(2.16,2.15/this.ratio)
-    const aim = T.MathUtils.lerp(.95,1.605,this.focus)
+    const fullSpan=Math.max(2.23,2.15/this.ratio)
+    const aim = T.MathUtils.lerp(1,1.605,this.focus)
     const span=T.MathUtils.lerp(fullSpan,Math.max(.535,.5/this.ratio),this.focus)
     const center=-.105*(1-this.focus)
     this.camera.position.set(center,aim+.027,span/(2*Math.tan(Math.PI*27/360)))

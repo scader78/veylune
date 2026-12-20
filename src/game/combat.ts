@@ -1,7 +1,7 @@
 import { DIRECTIONS, along, at, canStep, direction, distance, same } from './board.ts';
 import { ENEMIES, LOG_LIMIT, MAX_CHARGE, maxHealth, stats, xpThreshold } from './data.ts';
 import { pick, roll } from './random.ts';
-import type { Enemy, GameEvent, GameState, Item, Point } from './types.ts';
+import type { Dungeon, Enemy, GameEvent, GameState, Item, Player, Point } from './types.ts';
 
 export type Turn = { state: GameState; events: GameEvent[] };
 
@@ -139,11 +139,25 @@ export function strike(turn: Turn, selected?: Enemy): boolean {
   return true;
 }
 
+/** Reuse the exact hit geometry for the tactical map. Never expose hidden foes. */
+export function threadPath(player: Player): Point[] {
+  return [at(player), ...player.trail.slice().reverse()];
+}
+
+export function inThread(map: Dungeon, path: Point[], tile: Point): boolean {
+  return path.some(cell => same(cell, tile) || canStep(map, cell, tile));
+}
+
+export function threadTargets(state: GameState): number {
+  const path = threadPath(state.player);
+  return state.enemies.filter(e => state.map.visible[e.y][e.x] && inThread(state.map, path, e)).length;
+}
+
 /** Rewind the four most recent footsteps. Walls also protect enemies from the thread. */
 export function weave(turn: Turn): void {
   const { state, events } = turn;
   const p = state.player;
-  const path = [at(p), ...p.trail.slice().reverse()];
+  const path = threadPath(p);
   const origin = at(p);
   const attack = stats(p).attack;
   p.charge = 0;
@@ -152,7 +166,7 @@ export function weave(turn: Turn): void {
   events.push(skill);
   note(state, '月縫い。踏みしめた道が、銀の糸になる。');
   for (const enemy of state.enemies.slice()) {
-    if (!path.some(cell => same(cell, enemy) || canStep(state.map, cell, enemy))) continue;
+    if (!inThread(state.map, path, enemy)) continue;
     hurtEnemy(turn, enemy, attack * 2 + 2);
     if (enemy.hp > 0) stun(turn, enemy, 2);
   }

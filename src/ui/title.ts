@@ -68,6 +68,7 @@ export function titleMarkup() {
     <img class="key-art" src="${cover}" fetchpriority="high" alt="" draggable="false">
     <div class="title-shade"></div><div class="embers" aria-hidden="true">${embers()}</div>
     <div class="title-tools">
+      ${iconButton('journal','history','冒険の記録と日替わりの地図','R')}
       ${iconButton('sound','sound','消音','M')}
       ${document.fullscreenEnabled ? iconButton('full','expand','全画面','F') : ''}
     </div>

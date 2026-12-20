@@ -22,8 +22,8 @@ export function wardrobeMarkup() {
       <canvas id="model" aria-label="月城澪の3Dモデル。横にドラッグで回転"></canvas>
       <div class="studio-tools">
         ${iconButton('rotate-left','prev','左へ回転','←')}
-        <button data-act="portrait">${icon('zoom')}<span>拡大</span></button>
-        <button data-act="pose">${icon('weapon')}<span>試し斬り</span></button>
+        <button data-act="portrait" aria-label="顔と全身を切り替える">${icon('zoom')}<span>拡大</span></button>
+        <button data-act="pose" aria-label="動きを見る">${icon('weapon')}<span>試し斬り</span></button>
         ${iconButton('rotate-right','next','右へ回転','→')}
       </div>
       <p class="drag-hint">${icon('rotate')} ドラッグで回転</p>
@@ -101,6 +101,7 @@ export class Wardrobe {
     const options=this.gallery?[0,1,2]:this.player.owned[slot]
     const panel=document.getElementById('sheet')!
     const poseButton=document.querySelector<HTMLElement>('[data-act=pose]')!
+    poseButton.setAttribute('aria-label',slot==='weapon'?'試し斬り':slot==='shield'?'防御':'決め姿')
     poseButton.innerHTML=slot==='weapon'?icon('weapon')+'<span>試し斬り</span>':slot==='shield'?icon('shield')+'<span>防御</span>':icon('spark')+'<span>決め姿</span>'
     const traits=display.filter(([stat])=>piece[stat]>0).map(([stat,label])=>`${label} ${stat==='range'?'':'+'}${piece[stat]}${stat==='crit'?'%':''}`).join('　')
     panel.innerHTML=`<div class="ward-id">
